@@ -140,8 +140,9 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
       <button class="mode" data-n="3">3v3v3v3</button>
       <button class="mode" data-n="4">4v4v4v4</button>
     </div>
+    <button class="go" id="bResume" style="display:none">⏵ Riprendi la partita</button>
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 5 · comandi stile Minecraft</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 6 · comandi stile Minecraft</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -188,8 +189,8 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=5"></script>
-<script src="render3d.js?v=5"></script>
+<script src="vendor/three.min.js?v=6"></script>
+<script src="render3d.js?v=6"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -385,7 +386,7 @@ function newGame(size, players) {
   volc = { state: 'calm', t: rnd(18, 24), R: 0 };
   cam.x = human.x; cam.y = human.y; running = true; ended = false; paused = false;
   closeShop(); closeInv(); addMsg('Partita iniziata! Proteggi il tuo nucleo.');
-  $('#menu').classList.remove('on'); $('#end').classList.remove('on');
+  $('#menu').classList.remove('on'); $('#end').classList.remove('on'); relock();
 }
 function addMsg(t) { msgs.push({ t, life: 7 }); if (msgs.length > 5) msgs.shift(); }
 function addFloat(x, y, text, e) {
@@ -525,7 +526,8 @@ function buy(e, kind, key) {
 // si usa solo il negozio della propria isola
 function nearShop(e) { for (const sh of shops) if (sh.team === e.team && Math.hypot(sh.x - e.x, sh.y - e.y) < 95) return sh; return null; }
 let shopSig = '', shopOpen = false;
-function closeShop() { shopOpen = false; $('#shop').style.display = 'none'; shopSig = ''; }
+function relock() { setTimeout(() => { if (R3 && fps && running && !paused && !ended && !shopOpen && !invOpen && human && human.alive && document.pointerLockElement !== cv) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } }, 0); }
+function closeShop() { const was = shopOpen; shopOpen = false; $('#shop').style.display = 'none'; shopSig = ''; if (was) relock(); }
 function releaseMouse() { if (document.pointerLockElement === cv) { selfUnlock = true; document.exitPointerLock(); } }
 function openShop() { if (human && human.alive && nearShop(human)) { releaseMouse(); shopOpen = true; $('#shop').style.display = 'block'; shopSig = ''; renderShop(); } }
 function costTxt(c) { const k = Object.keys(c); return k.length ? k.map(x => c[x] + ' ' + RESN[x]).join(' + ') : '—'; }
@@ -1229,10 +1231,12 @@ tap('#bBridge', () => rightClick());
 tap('#bShop', () => { if (nearShop(human)) shopOpen ? closeShop() : openShop(); });
 tap('#shopX', closeShop);
 tap('#bMenu', showMenu);
+tap('#bResume', () => { paused = false; $('#menu').classList.remove('on'); relock(); });
 
 function showMenu() {
   if (net.active && !ended) { if (confirm('Uscire dalla partita online? Un bot prenderà il tuo posto.')) backToMenu(); return; }
   releaseMouse(); paused = true; $('#menu').classList.add('on'); showOnline();
+  $('#bResume').style.display = running && !ended && human && human.alive !== undefined ? '' : 'none';
 }
 function selMode(n) { mode = n; document.querySelectorAll('.mode').forEach(b => b.classList.toggle('sel', +b.dataset.n === n)); try { localStorage.setItem('mk_mode', n); } catch (e) {} }
 document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => selMode(+b.dataset.n)));
@@ -1302,7 +1306,7 @@ $('#hotbar').addEventListener('click', ev => {
 });
 function toggleInv() { if (invOpen) closeInv(); else openInv(); }
 function openInv() { if (!human) return; releaseMouse(); closeShop(); invOpen = true; $('#inv').style.display = 'block'; invSig = ''; renderInv(); }
-function closeInv() { invOpen = false; $('#inv').style.display = 'none'; }
+function closeInv() { const was = invOpen; invOpen = false; $('#inv').style.display = 'none'; if (was) relock(); }
 function renderInv() {
   const e = human; if (!e) return;
   const t = teams[e.team];
