@@ -32,9 +32,6 @@ Il gioco si adatta in tempo reale allo schermo (anche aprendo/chiudendo un piegh
 Registrati con **email, password e nome giocatore**, crea un party (fino a **4 amici**) e condividi il codice. I posti vuoti vengono riempiti dai **bot** dopo un po' di attesa. Il server è **Supabase**: tabelle e funzioni sono in `supabase/minecraften.sql` (tutte con prefisso `minecraften_`, protette da Row Level Security). La chiave `anon` in `config.js` è pubblica per progetto; la sicurezza dei dati dipende dalle policy RLS, non dal tenerla segreta.
 Chi crea il party fa da host: la partita viene simulata da lui, quindi un host disonesto potrebbe barare (limite noto del modello peer-hosted).
 
-## Pubblicare (GitHub Pages)
-Il workflow `.github/workflows/pages.yml` pubblica `index.html`, `render3d.js`, `config.js` e `vendor/` a ogni push su `main` (Impostazioni → Pages → Source: *GitHub Actions*).
-
 ## Licenza e crediti
 Il codice e il design di gioco sono **CC0 1.0 Universal** (pubblico dominio): vedi [LICENSE](LICENSE).
 Usa [three.js](https://threejs.org) r158 (licenza MIT, `vendor/three.LICENSE`) e [supabase-js](https://github.com/supabase/supabase-js) (MIT).
