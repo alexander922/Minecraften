@@ -1,15 +1,19 @@
 # Minecraften
 
-Minigioco 1v1v1v1 su **isole volanti**, giocabile nel browser da **telefono, pieghevoli e PC**.
-Un solo file: `index.html`, nessuna installazione.
+Minigioco **a squadre in 3D** su **isole volanti**, giocabile nel browser da **telefono, pieghevoli e PC**, offline contro i bot oppure **online con gli amici**.
+Nessuna installazione: apri la pagina e gioca.
 
 ## Come si gioca
 - Quattro squadre, ognuna con un'isola e un **nucleo** da proteggere. Se il nucleo viene rotto, quella squadra non rinasce più.
-- Al centro: **vulcano**, spawner di minerali (ferro, oro, diamanti), lucky block, 2 spawner di zombie e due negozi:
-  - **Crafting**: Pistola primaria, Stecco Fling, Mitragliatrice, **Bazooka Lollolacustre**, **Uova Ponte** (ogni uovo costruisce un ponte), Materiale Infinito.
-  - **Potenziamenti** (solo diamanti): Salute (alza anche il nucleo), Potenza, Nucleo.
-- Quando il vulcano erutta, la lava uccide. Se muori (lava, nemici o vuoto) **perdi solo l'arma equipaggiata**: il resto dell'inventario resta tuo. L'arma persa cade a terra (nel vuoto va perduta).
-- Modalità: 1v1v1v1, 2v2v2v2, 3v3v3v3, 4v4v4v4 (compagni e avversari sono bot).
+- **Tutti partono solo con il coltello.** Ferro, oro e diamanti si raccolgono dagli spawner al centro; le armi si comprano.
+- **I negozi sono edifici sulla tua isola** (uno di oggetti e uno di potenziamenti): avvicinati e premi **E** (🛒 su telefono). Si usa solo il negozio della propria squadra.
+  - **Armi:** Spada di ferro/diamante, Pistola primaria, Stecco Fling, Mitragliatrice, **Bazooka Lollolacustre**.
+  - **Armatura** (3 livelli, resta anche se muori), **Blocchi** (lana, legno, ossidiana) per costruire e difendere il nucleo, **TNT**, **Mela d'oro**, **Pozione di velocità**, **Uova Ponte**.
+  - **Potenziamenti** (diamanti): Salute, Potenza, Nucleo, **Trappola**, **Materiale Infinito**.
+- Al centro: **vulcano** che erutta (la lava uccide), lucky block e 2 spawner di zombie.
+- Se muori perdi **solo l'arma equipaggiata**: il resto dell'inventario resta tuo. Se cadi nel vuoto o nella lava la perdi allo stesso modo.
+- I ponti sul vuoto si costruiscono lanciando un **Uovo Ponte**.
+- Modalità: 1v1v1v1, 2v2v2v2, 3v3v3v3, 4v4v4v4.
 
 ## Controlli
 | | PC | Telefono / pieghevole |
@@ -17,28 +21,21 @@ Un solo file: `index.html`, nessuna installazione.
 | Muovi | WASD / frecce | stick sinistro |
 | Mira e spara | mouse + clic | stick destro |
 | Negozio | E | 🛒 |
-| Cambia arma | 1-5 o barra in basso | barra in basso |
+| Arma | 1-7 o barra in basso | barra in basso |
 | Inventario | I | 🎒 |
-| Lancia uovo ponte | R | 🥚 |
+| Uovo ponte / mela / TNT / pozione / blocco | R / F / T / V / B | tocca lo slot nella barra |
+| Zoom camera | rotella del mouse | ＋ / － |
 
-Il gioco si adatta in tempo reale a ogni dimensione dello schermo (anche aprendo/chiudendo un pieghevole o ruotando il telefono).
+Il gioco si adatta in tempo reale allo schermo (anche aprendo/chiudendo un pieghevole o ruotando il telefono). Se il dispositivo non supporta WebGL parte automaticamente la versione 2D; aggiungi `?2d=1` all'indirizzo per forzarla.
 
-## Online: account e party con gli amici
-- **Registrazione e accesso** con email, password e nome giocatore (Supabase Auth).
-- **Party da 1 a 4 amici**: chi crea il party riceve un codice di 5 caratteri da condividere. Gli amici entrano col codice.
-- Il party forma la squadra Blu contro 3 squadre di bot. **Gli slot liberi sono riempiti dai bot**: il capo party può avviare subito, altrimenti la partita parte da sola dopo 60 secondi (5 secondi se il party è pieno).
-- Se un giocatore si disconnette o esce, **un bot prende il suo posto** (e lui può rientrare finché la partita dura).
-- Il capo party esegue la simulazione e invia lo stato agli altri tramite Supabase Realtime. Se il capo party chiude la partita, finisce per tutti.
-- Limiti noti: nessuna predizione locale (con connessione lenta il movimento ha un po' di ritardo); il capo party deve tenere la scheda in primo piano.
+## Online (account e party)
+Registrati con **email, password e nome giocatore**, crea un party (fino a **4 amici**) e condividi il codice. I posti vuoti vengono riempiti dai **bot** dopo un po' di attesa. Il server è **Supabase**: tabelle e funzioni sono in `supabase/minecraften.sql` (tutte con prefisso `minecraften_`, protette da Row Level Security). La chiave `anon` in `config.js` è pubblica per progetto; la sicurezza dei dati dipende dalle policy RLS, non dal tenerla segreta.
+Chi crea il party fa da host: la partita viene simulata da lui, quindi un host disonesto potrebbe barare (limite noto del modello peer-hosted).
 
-### Database (Supabase)
-Progetto "Game server 1" (organizzazione "T and A games"). Tutte le tabelle hanno prefisso `minecraften_` e colonna `game = 'minecraften'`: `minecraften_profiles`, `minecraften_parties`, `minecraften_party_members`. Schema, funzioni e policy: [`supabase/minecraften.sql`](supabase/minecraften.sql). La chiave in `config.js` è la chiave pubblica "anon", pensata per il browser; la sicurezza è nelle policy RLS.
+## Pubblicare (GitHub Pages)
+Il workflow `.github/workflows/pages.yml` pubblica `index.html`, `render3d.js`, `config.js` e `vendor/` a ogni push su `main` (Impostazioni → Pages → Source: *GitHub Actions*).
 
-## Pubblicare su GitHub Pages
-Il workflow `.github/workflows/pages.yml` pubblica il sito a ogni push su `main`.
-In Settings → Pages scegli **Source: GitHub Actions**.
-
-## Licenza
-Questo progetto è dedicato al pubblico dominio con **[CC0 1.0 Universal](LICENSE)**: puoi copiarlo, modificarlo e usarlo anche a fini commerciali, senza chiedere permesso.
-Il nome "Minecraften" non è collegato a Minecraft, Mojang Studios o Microsoft.
+## Licenza e crediti
+Il codice e il design di gioco sono **CC0 1.0 Universal** (pubblico dominio): vedi [LICENSE](LICENSE).
+Usa [three.js](https://threejs.org) r158 (licenza MIT, `vendor/three.LICENSE`) e [supabase-js](https://github.com/supabase/supabase-js) (MIT).
 Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.

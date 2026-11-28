@@ -15,7 +15,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1d3a;color:#fff;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;overscroll-behavior:none;touch-action:none}
 canvas{display:block}
+#c3{position:fixed;inset:0;pointer-events:none}
 #c{position:fixed;inset:0;touch-action:none}
+#zoomb{position:fixed;left:10px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:6px;z-index:6}
+#zoomb button{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(10,20,40,.6);color:#fff;font-size:20px}
+body.g3 #zoomb{display:flex}
 .hud{position:fixed;pointer-events:none;text-shadow:0 1px 2px #000}
 #stats{top:calc(8px + var(--sat));left:calc(8px + var(--sal));font-size:clamp(11px,2.6vmin,16px);line-height:1.55;background:rgba(0,0,0,.4);padding:6px 10px;border-radius:10px}
 #cores{top:calc(8px + var(--sat));left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:44vw}
@@ -86,7 +90,9 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 </style>
 </head>
 <body>
+<canvas id="c3"></canvas>
 <canvas id="c"></canvas>
+<div id="zoomb"><button id="zIn" aria-label="Avvicina">＋</button><button id="zOut" aria-label="Allontana">－</button></div>
 
 <div id="stats" class="hud"></div>
 <div id="cores" class="hud"></div>
@@ -135,6 +141,7 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
         <input id="inPass" type="password" placeholder="Password (min 6 caratteri)" autocomplete="current-password">
         <input id="inUser" placeholder="Nome giocatore (solo registrazione)" maxlength="16" autocomplete="nickname">
         <div class="row"><button class="pbtn" id="bLogin">Accedi</button><button class="pbtn" id="bSignup">Registrati</button></div>
+        <div class="sub"><a href="#" id="bReset" style="color:#9cd0ff">Password dimenticata?</a> · per registrarti compila anche il nome giocatore</div>
       </div>
       <div id="onHome" style="display:none">
         <div id="onWho"></div>
@@ -172,6 +179,8 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="render3d.js"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -207,6 +216,7 @@ const WEP = {
 };
 const WORDER = ['knife', 'sword_i', 'sword_d', 'stecco', 'pistol', 'mg', 'bazooka'];
 const CELL = 30;
+let lastDt = .016;
 const BLKK = ['lana', 'legno', 'oss'];
 const BLK = { lana: { n: 'Lana', hp: 25, amt: 16, icon: '🟦' }, legno: { n: 'Legno', hp: 80, amt: 16, icon: '🟫' }, oss: { n: 'Ossidiana', hp: 350, amt: 4, icon: '🟪' } };
 const ARMOR_COST = [{ iron: 20 }, { gold: 8 }, { diamond: 5 }];
@@ -249,6 +259,8 @@ let lucky = [], spawners = [], mobsp = [], shops = [], volc = { state: 'calm', t
 let msgs = [], human = null, uid = 0, time = 0, running = false, ended = false, paused = true;
 let mode = 1, vw = 800, vh = 600, dpr = 1, scale = 1, touchMode = false;
 const cam = { x: C, y: C };
+try { if (window.MK3D && !/[?&]2d\b/.test(location.search)) R3 = window.MK3D.create($('#c3')); } catch (e) { R3 = null; }
+if (R3) document.body.classList.add('g3'); else { const c3 = $('#c3'); if (c3 && c3.style) c3.style.display = 'none'; }
 const keys = new Set();
 const mouse = { x: 0, y: 0, down: false, has: false };
 const sticks = { L: mk('L'), R: mk('R') };
@@ -962,7 +974,39 @@ function drawIsland(n, tint) {
 function txt(s, x, y, size, col) { ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = col || '#fff'; ctx.fillText(s, x, y); }
 function bar(x, y, w, p, col) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - w / 2, y, w, 5); ctx.fillStyle = col; ctx.fillRect(x - w / 2 + 1, y + 1, Math.max(0, (w - 2) * p), 3); }
 
+function draw3D() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
+  R3.render({ time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
+  const lbl = (s, x, y, size, c) => { ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s, x, y); ctx.fillStyle = c || '#fff'; ctx.fillText(s, x, y); };
+  const hb = (x, y, w, p, c) => { ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, Math.max(0, w * p), 5); };
+  const k = R3.scaleAt(human.x, human.y), fs = Math.max(10, Math.min(15, 8 + k * 10));
+  for (const t of teams) {
+    const c = t.core; if (!c.alive) continue;
+    const q = R3.project(c.x, c.y, 82); if (!q.vis) continue;
+    hb(q.x, q.y, 64, c.hp / c.max, t.col); lbl('💠 ' + t.name, q.x, q.y - 6, fs, t.col);
+  }
+  for (const s of shops) {
+    if (Math.hypot(s.x - human.x, s.y - human.y) > 420) continue;
+    const q = R3.project(s.x, s.y, 74); if (!q.vis) continue;
+    const mine = s.team === human.team;
+    ctx.globalAlpha = mine ? 1 : .6;
+    lbl((s.kind === 'items' ? '🛠️ Negozio' : '⬆️ Potenziamenti') + (mine ? '' : ' ' + TEAMS[s.team].name), q.x, q.y, fs, mine ? '#fff' : '#cfd6e0');
+    if (mine && nearShop(human) === s && !shopOpen) lbl('premi E / 🛒', q.x, q.y + fs + 3, fs - 1, '#ffe27a');
+    ctx.globalAlpha = 1;
+  }
+  for (const m of mobs) if (m.hp < 30) { const q = R3.project(m.x, m.y, 52); if (q.vis) hb(q.x, q.y, 26, m.hp / 30, '#e44'); }
+  for (const e of ents) {
+    if (!e.alive) continue;
+    const q = R3.project(e.x, e.y, 66); if (!q.vis) continue;
+    hb(q.x, q.y, 34, e.hp / e.maxHp, e.team === human.team ? '#7dff7d' : '#ff6b6b');
+    lbl(e.name, q.x, q.y - 4, fs - 1, e === human ? '#fff6a8' : TEAMS[e.team].col);
+  }
+  for (const f of floats) { const q = R3.project(f.x, f.y, 60); if (!q.vis) continue; ctx.globalAlpha = Math.min(1, f.life); lbl(f.text, q.x, q.y, fs + 1, '#fff6a8'); }
+  ctx.globalAlpha = 1;
+  drawMini();
+}
 function draw() {
+  if (R3) return draw3D();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const g = ctx.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#08142b'); g.addColorStop(1, '#25507f');
   ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
@@ -1088,6 +1132,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
   cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+  if (R3) R3.resize(vw, vh, dpr);
   scale = Math.max(.45, Math.min(vw, vh) / 700);
 }
 window.addEventListener('resize', resize);
@@ -1110,6 +1155,7 @@ cv.addEventListener('pointerdown', ev => {
   s.el.style.display = 'block'; s.el.style.left = ev.clientX + 'px'; s.el.style.top = ev.clientY + 'px';
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
 });
+cv.addEventListener('wheel', ev => { if (R3) { R3.zoomBy(ev.deltaY > 0 ? 1 / 1.12 : 1.12); ev.preventDefault(); } }, { passive: false });
 cv.addEventListener('pointermove', ev => {
   if (ev.pointerType === 'mouse') { mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.has = true; return; }
   for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickMove(s, ev);
@@ -1139,6 +1185,9 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
 const tap = (id, fn) => { const el = $(id); el.addEventListener('click', ev => { ev.preventDefault(); fn(); }); };
+tap('#zIn', () => { if (R3) R3.zoomBy(1.2); });
+tap('#zOut', () => { if (R3) R3.zoomBy(1 / 1.2); });
+
 tap('#bInv', () => toggleInv());
 tap('#bBridge', () => doUse('egg'));
 tap('#bShop', () => { shopOpen ? closeShop() : openShop(); });
@@ -1214,6 +1263,19 @@ const myId = () => (net.user ? net.user.id : 'local');
 const you = e => e === human && !net.active;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sbMsg = s => { const el = $('#onMsg'); if (el) el.textContent = s || ''; };
+const errIt = m => {
+  m = String(m || '');
+  if (/Invalid login credentials/i.test(m)) return 'Email o password errate';
+  if (/Email not confirmed/i.test(m)) return 'Devi prima confermare l’email (controlla la posta)';
+  if (/already registered|already been registered/i.test(m)) return 'Questa email è già registrata: usa Accedi';
+  if (/rate limit|too many/i.test(m)) return 'Troppi tentativi: riprova tra qualche minuto';
+  if (/valid email|invalid format/i.test(m)) return 'Email non valida';
+  if (/Password should be/i.test(m)) return 'Password troppo debole (min 6 caratteri)';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Nessuna connessione al server';
+  return m;
+};
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const rd = n => Math.round(n);
 
 function netInit() {
@@ -1226,6 +1288,9 @@ function netInit() {
     if (net.user) net.sb.rpc('minecraften_leave_party').then(() => {}, () => {});
     showOnline();
   });
+  { const em = lsGet('mk_email'); if (em) $('#inEmail').value = em; }
+  $('#bReset').addEventListener('click', ev => { ev.preventDefault(); resetPass(); });
+  net.sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(newPass, 300); });
   $('#bLogin').addEventListener('click', login);
   $('#bSignup').addEventListener('click', signup);
   $('#bLogout').addEventListener('click', logout);
@@ -1250,22 +1315,37 @@ async function signup() {
   if (password.length < 6) return sbMsg('La password deve avere almeno 6 caratteri');
   sbMsg('Registrazione…');
   const free = await net.sb.rpc('minecraften_username_free', { p_name: username });
-  if (free.error) return sbMsg(free.error.message);
+  if (free.error) return sbMsg(errIt(free.error.message));
   if (!free.data) return sbMsg('Questo nome è già in uso');
   const { data, error } = await net.sb.auth.signUp({ email, password, options: { data: { username, game: GAME } } });
-  if (error) return sbMsg(error.message);
+  if (error) return sbMsg(errIt(error.message));
+  lsSet('mk_email', email);
   if (!data.session) return sbMsg('Controlla la tua email per confermare la registrazione, poi accedi.');
   net.user = data.user; sbMsg(''); showOnline();
 }
 async function login() {
   sbMsg('Accesso…');
   const { data, error } = await net.sb.auth.signInWithPassword({ email: $('#inEmail').value.trim(), password: $('#inPass').value });
-  if (error) return sbMsg(error.message);
+  if (error) return sbMsg(errIt(error.message));
+  lsSet('mk_email', $('#inEmail').value.trim());
   net.user = data.user; sbMsg('');
   const pr = await net.sb.from('minecraften_profiles').select('username').eq('id', net.user.id).maybeSingle();
   if (!pr.data) { await net.sb.auth.signOut(); net.user = null; showOnline(); return sbMsg('Questo account non ha un profilo Minecraften: registrati da qui con un’altra email.'); }
   net.sb.rpc('minecraften_leave_party').then(() => {}, () => {});
   showOnline();
+}
+async function resetPass() {
+  const email = $('#inEmail').value.trim();
+  if (!email) return sbMsg('Scrivi la tua email e riprova');
+  const { error } = await net.sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split(/[?#]/)[0] });
+  sbMsg(error ? errIt(error.message) : 'Ti abbiamo inviato un’email per reimpostare la password.');
+}
+async function newPass() {
+  const p = window.prompt('Scegli la nuova password (min 6 caratteri):');
+  if (!p) return;
+  if (p.length < 6) return sbMsg('La password deve avere almeno 6 caratteri');
+  const { error } = await net.sb.auth.updateUser({ password: p });
+  sbMsg(error ? errIt(error.message) : 'Password aggiornata. Ora puoi giocare online.');
 }
 async function logout() { await leaveParty(); await net.sb.auth.signOut(); net.user = null; showOnline(); }
 async function createParty() {
@@ -1498,6 +1578,7 @@ netInit();
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
+  lastDt = dt;
   const vv = window.visualViewport, cw = Math.floor(vv ? vv.width : window.innerWidth), ch = Math.floor(vv ? vv.height : window.innerHeight);
   if (cw !== vw || ch !== vh) resize();
   if (running && !paused && !ended) { if (net.client) clientFrame(dt); else update(dt); updateHud(dt); }
