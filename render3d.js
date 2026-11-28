@@ -128,7 +128,9 @@
     if (!renderer.getContext()) return null;
     renderer.setClearColor(0x0a1630, 1);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, 1, 20, 9000);
+    const camera = new THREE.PerspectiveCamera(42, 1, 1, 9000);
+    const vm = new THREE.Group(); camera.add(vm); const vmHold = new THREE.Group(); vm.add(vmHold); let vmWep = '';
+    { const sk = new THREE.MeshLambertMaterial({ color: 0xffffff, map: T.skin, depthTest: false }); const arm = box(6, 6, 26, sk, 9, -14, -6); arm.renderOrder = 999; arm.rotation.x = .25; vm.add(arm); }
 
     // cielo
     const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256;
@@ -151,6 +153,7 @@
       c.position.set(-800 + rnd() * 4000, -260 - rnd() * 360, -800 + rnd() * 4000); c.userData.s = 6 + rnd() * 12; scene.add(c); clouds.push(c);
     }
 
+    scene.add(camera);
     const world = new THREE.Group(); scene.add(world);
     const built = { static: false };
     const dyn = {
@@ -193,7 +196,7 @@
         const away = Math.atan2(n.y - C, n.x - C);
         const ntr = i === 0 ? 9 : 5;
         for (let k = 0; k < ntr; k++) {
-          const a = i === 0 ? rnd() * TAU : away + (rnd() - .5) * 1.6, r = n.r * (i === 0 ? .72 + rnd() * .2 : .78 + rnd() * .1);
+          const a = i === 0 ? rnd() * TAU : away + (rnd() - .5) * 1.0, r = n.r * (i === 0 ? .72 + rnd() * .2 : .78 + rnd() * .1);
           if (i === 0 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0) continue;
           const tr = new THREE.Group(), h = 26 + rnd() * 18;
           tr.add(box(8, h, 8, new THREE.MeshLambertMaterial({ map: T.wood }), 0, h / 2, 0), box(30, 20, 30, new THREE.MeshLambertMaterial({ map: T.leaf }), 0, h + 8, 0), box(18, 14, 18, new THREE.MeshLambertMaterial({ map: T.leaf }), 0, h + 22, 0));
@@ -237,6 +240,8 @@
         g.add(box(6, 4, 30, new THREE.MeshLambertMaterial({ color: tcol, map: T.wool }), 27, 31, 0)); // tenda
         if (items) { g.add(box(10, 10, 12, new THREE.MeshLambertMaterial({ map: T.planks, color: 0xd9a21a }), 28, 5, -14)); g.add(box(10, 10, 12, new THREE.MeshLambertMaterial({ map: T.planks, color: 0xd9a21a }), 28, 5, 14)); }
         else { const o = box(9, 9, 9, new THREE.MeshLambertMaterial({ color: 0x6a3fb0, emissive: 0x4a1f90, emissiveIntensity: .8 }), 29, 14, 0); o.rotation.set(.6, .6, 0); g.add(o); }
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 300, 8, 1, true), new THREE.MeshBasicMaterial({ color: items ? 0xffc23a : 0xb07aff, transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide }));
+        beam.position.y = 190; beam.rotation.y = 0; g.add(beam);
         world.add(g);
       });
       // nuclei
@@ -273,14 +278,28 @@
       for (const c of clouds) { c.position.x += c.userData.s * dt; if (c.position.x > 3300) c.position.x = -1000; }
 
       // camera
+      const me = S.human, first = S.fps && me && me.alive;
+      if (camera.fov !== (first ? 76 : 42)) { camera.fov = first ? 76 : 42; camera.updateProjectionMatrix(); }
+      vm.visible = !!first;
       const asp = size.w / size.h, tilt = 58 * Math.PI / 180;
       const vfov = camera.fov * Math.PI / 180;
       const visH = 640 / zoom * (asp < 1 ? Math.min(1.9, Math.pow(1 / asp, .72)) : 1);
       const dist = visH / (2 * Math.tan(vfov / 2));
       shakeT = volc.state === 'calm' ? 0 : volc.state === 'warn' ? 1.6 : 4;
       const sx = (Math.random() - .5) * shakeT, sz = (Math.random() - .5) * shakeT;
-      camera.position.set(S.cam.x + sx, 10 + Math.sin(tilt) * dist, S.cam.y + Math.cos(tilt) * dist + sz);
-      camera.lookAt(S.cam.x + sx, 10, S.cam.y + sz);
+      if (first) {
+        const a = me.ang, p = S.pitch || 0, cp = Math.cos(p);
+        const px = me.x + sx * .3, py = 46 - (me.fall || 0) * 240, pz = me.y + sz * .3;
+        camera.position.set(px, py, pz);
+        camera.lookAt(px + Math.cos(a) * cp * 100, py + Math.sin(p) * 100, pz + Math.sin(a) * cp * 100);
+        if (vmWep !== me.wep) { while (vmHold.children.length) vmHold.remove(vmHold.children[0]); const w = weaponMesh(me.wep); w.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthTest = false; o.renderOrder = 999; } }); vmHold.add(w); vmWep = me.wep; }
+        const wd = S.WEP[me.wep], sw = me.cd > 0 ? Math.min(1, me.cd * 4) : 0;
+        vmHold.scale.setScalar(.55); vmHold.position.set(7, -8, -14 + sw * (wd && wd.melee ? 4 : 2));
+        vmHold.rotation.set(wd && wd.melee ? -sw * .9 : 0, Math.PI / 2 + .1, wd && wd.melee ? 0 : 0);
+      } else {
+        camera.position.set(S.cam.x + sx, 10 + Math.sin(tilt) * dist, S.cam.y + Math.cos(tilt) * dist + sz);
+        camera.lookAt(S.cam.x + sx, 10, S.cam.y + sz);
+      }
       camera.updateMatrixWorld();
 
       // vulcano e lava
@@ -408,6 +427,7 @@
         const flash = e.hitT > 0 ? 0xffffff : (e.slowT > 0 ? 0x3a5a90 : (e.speedT > 0 ? 0x2a6a8a : 0));
         o.mats.body.emissive.setHex(flash); o.mats.skin.emissive.setHex(flash ? 0x555555 : 0); o.mats.legs.emissive.setHex(flash);
         o.shield.visible = e.inv > 0;
+        if (first && e === me) o.g.visible = false;
       }
       for (const [id, o] of Array.from(dyn.ents)) if (!used.has(id)) { world.remove(o.g); dyn.ents.delete(id); }
 
