@@ -81,6 +81,21 @@
     return g;
   }
 
+  function heldMesh(key, S) {
+    if (!key || key.indexOf('w:') === 0) return weaponMesh(key ? key.slice(2) : 'knife');
+    const g = new THREE.Group();
+    if (key === 'egg') g.add(box(9, 12, 9, lam('hegg', { color: 0xf4efe3 }), 8, 0, 0));
+    else if (key === 'apple') { g.add(box(10, 10, 10, lam('happ', { color: 0xffd24d, emissive: 0x6a5000 }), 8, 0, 0)); g.add(box(2, 4, 2, lam('hst', { color: 0x5a3a12 }), 8, 7, 0)); }
+    else if (key === 'tnt') { g.add(box(11, 14, 11, lam('htnt', { color: 0xd33a2c }), 8, 0, 0)); g.add(box(12, 4, 12, lam('htnt2', { color: 0xffffff }), 8, 0, 0)); }
+    else if (key === 'pot') { g.add(box(8, 11, 8, lam('hpot', { color: 0x58c8ff, emissive: 0x0a4a7a, transparent: true, opacity: .85 }), 8, 0, 0)); g.add(box(4, 4, 4, lam('hpot2', { color: 0x8a5a2b }), 8, 7, 0)); }
+    else if (key.indexOf('b:') === 0) {
+      const t = key.slice(2), team = S.human ? S.human.team : 0;
+      const m = t === 'lana' ? new THREE.MeshLambertMaterial({ color: S.TEAMS[team].col, map: T.wool }) : t === 'legno' ? new THREE.MeshLambertMaterial({ map: T.planks }) : new THREE.MeshLambertMaterial({ map: T.obs });
+      g.add(box(13, 13, 13, m, 8, 0, 0));
+    }
+    return g;
+  }
+
   /* ---------- modelli ---------- */
   function makePlayer(teamCol) {
     const g = new THREE.Group();
@@ -289,11 +304,12 @@
       const sx = (Math.random() - .5) * shakeT, sz = (Math.random() - .5) * shakeT;
       if (first) {
         const a = me.ang, p = S.pitch || 0, cp = Math.cos(p);
-        const px = me.x + sx * .3, py = 46 - (me.fall || 0) * 240, pz = me.y + sz * .3;
+        const px = me.x + sx * .3, py = 46 + (S.jy || 0) - (me.fall || 0) * 240, pz = me.y + sz * .3;
         camera.position.set(px, py, pz);
         camera.lookAt(px + Math.cos(a) * cp * 100, py + Math.sin(p) * 100, pz + Math.sin(a) * cp * 100);
-        if (vmWep !== me.wep) { while (vmHold.children.length) vmHold.remove(vmHold.children[0]); const w = weaponMesh(me.wep); w.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthTest = false; o.renderOrder = 999; } }); vmHold.add(w); vmWep = me.wep; }
-        const wd = S.WEP[me.wep], sw = me.cd > 0 ? Math.min(1, me.cd * 4) : 0;
+        const hk = S.held || ('w:' + me.wep);
+        if (vmWep !== hk) { while (vmHold.children.length) vmHold.remove(vmHold.children[0]); const w = heldMesh(hk, S); w.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthTest = false; o.renderOrder = 999; } }); vmHold.add(w); vmWep = hk; }
+        const wd = (hk.indexOf('w:') === 0) ? S.WEP[hk.slice(2)] : null, sw = me.cd > 0 ? Math.min(1, me.cd * 4) : 0;
         vmHold.scale.setScalar(.55); vmHold.position.set(7, -8, -14 + sw * (wd && wd.melee ? 4 : 2));
         vmHold.rotation.set(wd && wd.melee ? -sw * .9 : 0, Math.PI / 2 + .1, wd && wd.melee ? 0 : 0);
       } else {
@@ -415,7 +431,7 @@
         o.legL.rotation.z = sw; o.legR.rotation.z = -sw;
         o.body.position.y = mv > .3 ? Math.abs(Math.sin(o.ph)) * 1.6 : 0;
         o.g.visible = true;
-        o.g.position.set(e.x, -(e.fall || 0) * 240, e.y);
+        o.g.position.set(e.x, -(e.fall || 0) * 240 + (e === me ? (S.jy || 0) : 0), e.y);
         o.g.rotation.y = -e.ang; o.g.rotation.z = (e.fall || 0) * 2.5;
         if (o.wep !== e.wep) { while (o.hold.children.length) o.hold.remove(o.hold.children[0]); o.hold.add(weaponMesh(e.wep)); o.wep = e.wep; }
         const swing = e.cd > 0 ? Math.min(1, e.cd * 5) : 0;
@@ -434,10 +450,10 @@
       // proiettili
       n = 0;
       for (const b of S.bul) {
-        const bz = b.k === 'bazooka';
+        const bz = b.k === 'bazooka' ? 1 : b.k === 'egg' ? 2 : 0;
         const o = pooled(dyn.bul, n++, () => ({ g: new THREE.Group() }));
-        if (o.bz !== bz) { while (o.g.children.length) o.g.remove(o.g.children[0]); o.bz = bz; o.g.add(bz ? box(22, 8, 8, lam('rk', { color: 0xff8a1a, emissive: 0xaa4400 }), 0, 0, 0) : box(9, 3, 3, new THREE.MeshBasicMaterial({ color: 0xfff2a0 }), 0, 0, 0)); }
-        o.g.visible = true; o.g.position.set(b.x, 22, b.y); o.g.rotation.y = -Math.atan2(b.vy, b.vx);
+        if (o.bz !== bz) { while (o.g.children.length) o.g.remove(o.g.children[0]); o.bz = bz; o.g.add(bz === 2 ? box(9, 12, 9, lam('egg3', { color: 0xf4efe3, emissive: 0x555555 }), 0, 0, 0) : bz ? box(22, 8, 8, lam('rk', { color: 0xff8a1a, emissive: 0xaa4400 }), 0, 0, 0) : box(9, 3, 3, new THREE.MeshBasicMaterial({ color: 0xfff2a0 }), 0, 0, 0)); }
+        o.g.visible = true; o.g.position.set(b.x, 22, b.y); o.g.rotation.y = -Math.atan2(b.vy || 0, b.vx || 1); if (bz === 2) o.g.rotation.x = t * 9;
       }
       hideFrom(dyn.bul, n);
 

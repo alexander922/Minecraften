@@ -15,16 +15,20 @@ Nessuna installazione: apri la pagina e gioca.
 - I ponti sul vuoto si costruiscono lanciando un **Uovo Ponte**.
 - Modalità: 1v1v1v1, 2v2v2v2, 3v3v3v3, 4v4v4v4.
 
-## Controlli
+## Controlli (stile Minecraft)
 | | PC | Telefono / pieghevole |
 |---|---|---|
 | Muovi | WASD / frecce | stick sinistro |
-| Mira e spara | mouse + clic | stick destro |
-| Negozio | E | 🛒 |
-| Arma | 1-7 o barra in basso | barra in basso |
-| Inventario | I | 🎒 |
-| Uovo ponte / mela / TNT / pozione / blocco | R / F / T / V / B | tocca lo slot nella barra |
-| Zoom camera | rotella del mouse | ＋ / － |
+| Guarda | mouse (clic per bloccare il cursore, Esc per uscire) | stick destro |
+| Attacca | clic sinistro | 💥 |
+| Usa oggetto / piazza blocco / lancia uovo / apri negozio guardandolo | clic destro | 🖐️ |
+| Scegli oggetto | 1-9 o rotella | tocca la barra in basso |
+| Inventario | E | 🎒 |
+| Negozio (vicino al tuo edificio) | F | 🛒 |
+| Salta | Spazio | |
+| Cambia visuale (1ª/3ª persona) | C | 👁 |
+
+Senza un'arma in mano si colpisce col coltello. Il **Uovo Ponte** si lancia e lascia dietro di sé un ponte di lana (i nemici possono romperlo). Gli acquisti sono a confezioni: lana ×16, legno ×16, ossidiana ×4, uovo ×1.
 
 Il gioco si adatta in tempo reale allo schermo (anche aprendo/chiudendo un pieghevole o ruotando il telefono). Se il dispositivo non supporta WebGL parte automaticamente la versione 2D; aggiungi `?2d=1` all'indirizzo per forzarla.
 

@@ -107,13 +107,13 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 <div id="log" class="hud"></div>
 <div id="banner" class="hud"></div>
 <div id="respawn" class="hud"></div>
-<div id="hint" class="hud">WASD muovi · Mouse guarda/spara · C visuale · 1-7 arma · I inventario · E negozio · R uovo · F mela · T TNT · V pozione · B blocco</div>
+<div id="hint" class="hud">WASD muovi · Spazio salta · Mouse guarda · Clic sx attacca · Clic dx usa/apri negozio · 1-9 o rotella oggetti · E inventario · F negozio · C visuale</div>
 <div id="mmw"><canvas id="mm"></canvas></div>
 <div class="stick" id="stickL"><i></i></div>
 <div class="stick" id="stickR"><i></i></div>
 
 <div id="btns">
-  <button class="btn" id="bBridge" aria-label="Lancia uovo ponte">🥚</button>
+  <button class="btn" id="bBridge" aria-label="Usa oggetto">🖐️</button>
   <button class="btn" id="bShop" aria-label="Negozio">🛒</button>
   <button class="btn" id="bInv" aria-label="Inventario">🎒</button>
 </div>
@@ -141,7 +141,7 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
       <button class="mode" data-n="4">4v4v4v4</button>
     </div>
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 4 · prima persona (tasto C)</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 5 · comandi stile Minecraft</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -188,8 +188,8 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=4"></script>
-<script src="render3d.js?v=4"></script>
+<script src="vendor/three.min.js?v=5"></script>
+<script src="render3d.js?v=5"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -225,7 +225,7 @@ const WEP = {
 };
 const WORDER = ['knife', 'sword_i', 'sword_d', 'stecco', 'pistol', 'mg', 'bazooka'];
 const CELL = 30;
-let lastDt = .016, fps = true, pitch = 0, touchFire = false, selfUnlock = false;
+let jy = 0, jv = 0, lastDt = .016, fps = true, pitch = 0, touchFire = false, selfUnlock = false;
 const BLKK = ['lana', 'legno', 'oss'];
 const BLK = { lana: { n: 'Lana', hp: 25, amt: 16, icon: '🟦' }, legno: { n: 'Legno', hp: 80, amt: 16, icon: '🟫' }, oss: { n: 'Ossidiana', hp: 350, amt: 4, icon: '🟪' } };
 const ARMOR_COST = [{ iron: 20 }, { gold: 8 }, { diamond: 5 }];
@@ -238,13 +238,13 @@ const ITEMS = [
   { k: 'mg', cat: 'Armi', n: 'Mitragliatrice', d: 'Fuoco rapido', cost: { iron: 30, gold: 10 } },
   { k: 'bazooka', cat: 'Armi', n: 'Bazooka Lollolacustre', d: 'Esplosione ad area, rade al suolo i nuclei', cost: { gold: 14, diamond: 6 } },
   { k: 'armor', cat: 'Armatura', n: 'Armatura', d: '-15% danni a livello (max 3). Resta anche se muori', cost: {} },
-  { k: 'lana', cat: 'Blocchi', n: 'Lana ×16', d: 'Muro debole, nel colore della squadra (B)', cost: { iron: 8 } },
-  { k: 'legno', cat: 'Blocchi', n: 'Legno ×16', d: 'Muro resistente (B)', cost: { gold: 5 } },
-  { k: 'oss', cat: 'Blocchi', n: 'Ossidiana ×4', d: 'Muro quasi indistruttibile (B)', cost: { diamond: 4 } },
-  { k: 'ponte', cat: 'Utilità', n: 'Uova Ponte ×3', d: 'Ogni uovo costruisce un ponte sul vuoto (R)', cost: { iron: 6 } },
-  { k: 'apple', cat: 'Utilità', n: "Mela d'oro", d: 'Cura 60 vita (F)', cost: { gold: 3 } },
-  { k: 'pot', cat: 'Utilità', n: 'Pozione di velocità', d: '+35% velocità per 30 secondi (V)', cost: { gold: 2 } },
-  { k: 'tnt', cat: 'Utilità', n: 'TNT', d: 'Esplode dopo 3 secondi: danneggia nemici, muri e nuclei (T)', cost: { gold: 5 } }
+  { k: 'lana', cat: 'Blocchi', n: 'Lana ×16', d: 'Muro debole, nel colore della squadra (clic destro)', cost: { iron: 8 } },
+  { k: 'legno', cat: 'Blocchi', n: 'Legno ×16', d: 'Muro resistente (clic destro)', cost: { gold: 5 } },
+  { k: 'oss', cat: 'Blocchi', n: 'Ossidiana ×4', d: 'Muro quasi indistruttibile (clic destro)', cost: { diamond: 4 } },
+  { k: 'ponte', cat: 'Utilità', n: 'Uovo Ponte ×1', d: 'Lancialo (clic destro): lascia un ponte di lana sul vuoto', cost: { iron: 4 } },
+  { k: 'apple', cat: 'Utilità', n: "Mela d'oro", d: 'Cura 60 vita (clic destro)', cost: { gold: 3 } },
+  { k: 'pot', cat: 'Utilità', n: 'Pozione di velocità', d: '+35% velocità per 30 secondi (clic destro)', cost: { gold: 2 } },
+  { k: 'tnt', cat: 'Utilità', n: 'TNT', d: 'Esplode dopo 3 secondi: danneggia nemici, muri e nuclei (clic destro)', cost: { gold: 5 } }
 ];
 const UPG = [
   { k: 'hp', n: 'Salute', d: '+25 vita e +60 al nucleo', base: 2 },
@@ -263,7 +263,7 @@ const PKCOL = { iron: '#d4d4d4', gold: '#ffd400', diamond: '#4de8ff' };
 const RESN = { iron: 'ferro', gold: 'oro', diamond: 'diamanti' };
 
 let bridges = [], ents = [], teams = [], pk = [], bul = [], mobs = [], parts = [], rings = [], floats = [];
-let blocks = new Map(), tnts = [], cmdQ = [], R3 = null;
+let bver = 0, blocks = new Map(), tnts = [], cmdQ = [], R3 = null;
 let lucky = [], spawners = [], mobsp = [], shops = [], volc = { state: 'calm', t: 20, R: 0 };
 let msgs = [], human = null, uid = 0, time = 0, running = false, ended = false, paused = true;
 let mode = 1, vw = 800, vh = 600, dpr = 1, scale = 1, touchMode = false;
@@ -271,7 +271,7 @@ const cam = { x: C, y: C };
 try { if (window.MK3D && !/[?&]2d\b/.test(location.search)) R3 = window.MK3D.create($('#c3')); } catch (e) { R3 = null; }
 if (R3) { document.body.classList.add('g3'); if (!/[?&]tps\b/.test(location.search)) { fps = true; document.body.classList.add('fps'); } else fps = false; } else { const c3 = $('#c3'); if (c3 && c3.style) c3.style.display = 'none'; }
 const keys = new Set();
-const mouse = { x: 0, y: 0, down: false, has: false };
+const mouse = { x: 0, y: 0, down: false, right: false, has: false };
 const sticks = { L: mk('L'), R: mk('R') };
 function mk(n) { return { id: -1, active: false, ox: 0, oy: 0, x: 0, y: 0, el: $('#stick' + n) }; }
 try { const m = +localStorage.getItem('mk_mode'); if (m >= 1 && m <= 4) mode = m; } catch (e) {}
@@ -357,7 +357,7 @@ function newGame(size, players) {
   size = Math.max(size, players.length);
   bridges = [];
   for (let i = 1; i < 5; i++) bridges.push({ ax: NODES[i].x, ay: NODES[i].y, bx: C, by: C, w: 90 });
-  uid = 0; time = 0; blocks = new Map(); tnts = []; cmdQ = []; ents = []; pk = []; bul = []; mobs = []; parts = []; rings = []; floats = []; msgs = [];
+  seenGuns = null; uid = 0; time = 0; bver = 0; blocks = new Map(); tnts = []; cmdQ = []; ents = []; pk = []; bul = []; mobs = []; parts = []; rings = []; floats = []; msgs = [];
   teams = TEAMS.map((t, i) => ({ id: i, col: t.col, name: t.name, node: i + 1, gen: 0, trap: false,
     core: { x: NODES[i + 1].x, y: NODES[i + 1].y, hp: 300, max: 300, alive: true } }));
   human = null;
@@ -508,7 +508,7 @@ function buy(e, kind, key) {
     if (WEP[key]) { e.guns[key] = true; if (e.human) e.wep = key; }
     else if (key === 'armor') e.armor++;
     else if (BLK[key]) { e.blk[key] += BLK[key].amt; if (e.human) e.blkSel = key; }
-    else if (key === 'ponte') e.ponte += 3;
+    else if (key === 'ponte') e.ponte += 1;
     else if (key === 'apple') e.apples++;
     else if (key === 'pot') e.pots++;
     else if (key === 'tnt') e.tnt++;
@@ -570,10 +570,22 @@ function spdMul(e) { return (e.speedT > 0 ? 1.35 : 1) * (e.slowT > 0 ? .55 : 1);
 function placeBridge(e) {
   if (e.bcd > 0) return;
   if (e.ponte <= 0) { e.bcd = .6; fl(e, '🥚 Serve un Uovo Ponte (negozio)'); return; }
-  if (bridges.length >= 90) return;
-  e.ponte--; e.bcd = .25;
-  bridges.push({ ax: e.x, ay: e.y, bx: e.x + Math.cos(e.ang) * 130, by: e.y + Math.sin(e.ang) * 130, w: 64, built: true });
-  addFloat(e.x, e.y - 20, '🥚→🌉', e);
+  e.ponte--; e.bcd = .35;
+  const a = e.ang;
+  bul.push({ x: e.x + Math.cos(a) * 20, y: e.y + Math.sin(a) * 20, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, dmg: 0, team: e.team, owner: e, life: 1.15, k: 'egg', lc: '' });
+}
+function touchBlocks() { bver++; }
+function woolFloor(gx, gy, team) {
+  const key = gx + ',' + gy;
+  if (blocks.has(key) || blocks.size >= 700) return;
+  if (baseWalkable(gx * CELL + CELL / 2, gy * CELL + CELL / 2)) return; // sulle isole e sui ponti esistenti non serve
+  blocks.set(key, { gx, gy, type: 'lana', floor: true, hp: 25, team }); touchBlocks();
+}
+function eggTrail(b) {
+  const gx = Math.floor(b.x / CELL), gy = Math.floor(b.y / CELL), k = gx + ',' + gy;
+  if (b.lc === k) return; b.lc = k;
+  woolFloor(gx, gy, b.team);
+  if (Math.abs(b.vx) > Math.abs(b.vy)) { woolFloor(gx, gy + 1, b.team); woolFloor(gx, gy - 1, b.team); } else { woolFloor(gx + 1, gy, b.team); woolFloor(gx - 1, gy, b.team); }
 }
 function useApple(e) {
   if (e.apples <= 0 || e.acd > 0 || e.hp >= e.maxHp) return;
@@ -594,7 +606,7 @@ function placeBlock(e) {
   if (!BLK[type] || e.blk[type] <= 0) { e.bcd = .5; fl(e, '🧱 Nessun blocco (compralo al negozio)'); return; }
   const cx = e.x + Math.cos(e.ang) * 36, cy = e.y + Math.sin(e.ang) * 36;
   const gx = Math.floor(cx / CELL), gy = Math.floor(cy / CELL), key = gx + ',' + gy;
-  if (blocks.has(key) || blocks.size >= 420) return;
+  if (blocks.has(key) || blocks.size >= 700) return;
   const px = gx * CELL + CELL / 2, py = gy * CELL + CELL / 2;
   for (const o of ents) if (o.alive && Math.hypot(o.x - px, o.y - py) < 26) return;
   for (const sh of shops) if (Math.hypot(sh.x - px, sh.y - py) < 56) return;
@@ -605,10 +617,10 @@ function placeBlock(e) {
     floor = true;
   }
   e.blk[type]--; e.bcd = .12;
-  blocks.set(key, { gx, gy, type, floor, hp: BLK[type].hp, team: e.team });
+  blocks.set(key, { gx, gy, type, floor, hp: BLK[type].hp, team: e.team }); touchBlocks();
 }
 function hitBlock(b, dmg) {
-  b.hp -= dmg;
+  b.hp -= dmg; touchBlocks();
   if (b.hp <= 0) {
     blocks.delete(b.gx + ',' + b.gy);
     fx(b.gx * CELL + CELL / 2, b.gy * CELL + CELL / 2, b.type === 'lana' ? TEAMS[b.team].col : b.type === 'legno' ? '#b9884a' : '#6a3fb0', 8, 120);
@@ -663,10 +675,11 @@ function readInput(e) {
   if (m > 1) { mx /= m; my /= m; }
   let ang = e.ang, firing = false;
   const R = sticks.R;
+  if (e === human) syncHeld(e);
   if (R3 && fps) { // prima persona: si cammina rispetto a dove si guarda
     const a = e.ang, wx = Math.cos(a) * -my + -Math.sin(a) * mx, wy = Math.sin(a) * -my + Math.cos(a) * mx;
     if (R.active) { ang = a + R.x * 2.8 * lastDt; pitch = Math.max(-.8, Math.min(.8, pitch - R.y * 1.6 * lastDt)); }
-    firing = touchFire || keys.has('Space') || (mouse.down && document.pointerLockElement === cv);
+    firing = touchFire || (mouse.down && document.pointerLockElement === cv);
     return { mx: wx, my: wy, ang, fire: firing };
   }
   if (R.active) {
@@ -683,7 +696,7 @@ function readInput(e) {
     }
   } else if (mouse.has && !touchMode) {
     { const g = R3 ? R3.screenToGround(mouse.x, mouse.y) : null; ang = g ? Math.atan2(g.y - e.y, g.x - e.x) : Math.atan2(mouse.y - vh / 2, mouse.x - vw / 2); }
-    firing = mouse.down || keys.has('Space');
+    firing = mouse.down;
   } else if (m > .1) ang = Math.atan2(my, mx);
   return { mx, my, ang, fire: firing };
 }
@@ -927,6 +940,7 @@ function update(dt) {
   // proiettili
   for (let i = bul.length - 1; i >= 0; i--) {
     const b = bul[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (b.k === 'egg') { eggTrail(b); const eb = blocks.size ? blocks.get(cellKey(b.x, b.y)) : null; if ((eb && !eb.floor) || b.life <= 0) bul.splice(i, 1); continue; }
     let hit = false;
     const wb = blocks.size ? blocks.get(cellKey(b.x, b.y)) : null;
     if (wb && !wb.floor) { hit = true; if (b.k !== 'bazooka') hitBlock(wb, b.dmg); }
@@ -992,7 +1006,7 @@ function bar(x, y, w, p, col) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x
 
 function draw3D() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
-  R3.render({ fps, pitch, human, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
+  R3.render({ fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
   const lbl = (s, x, y, size, c) => { ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s, x, y); ctx.fillStyle = c || '#fff'; ctx.fillText(s, x, y); };
   const hb = (x, y, w, p, c) => { ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, Math.max(0, w * p), 5); };
   const fs = fps ? 13 : Math.max(10, Math.min(15, 8 + R3.scaleAt(human.x, human.y) * 10));
@@ -1165,6 +1179,7 @@ function stickEnd(s) { s.active = false; s.id = -1; s.x = s.y = 0; s.el.style.di
 cv.addEventListener('pointerdown', ev => {
   if (paused) return;
   if (ev.pointerType === 'mouse' && R3 && fps && document.pointerLockElement !== cv) { try { cv.requestPointerLock(); mouse.lockedOnce = true; } catch (e) {} mouse.has = true; return; }
+  if (ev.pointerType === 'mouse' && ev.button === 2) { mouse.right = true; rtT = 0; rightClick(); return; }
   if (ev.pointerType === 'mouse') { if (ev.button === 0) mouse.down = true; mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.has = true; return; }
   touchMode = true; document.body.classList.add('touch');
   let s = ev.clientX < vw * .5 ? sticks.L : sticks.R;
@@ -1173,34 +1188,29 @@ cv.addEventListener('pointerdown', ev => {
   s.el.style.display = 'block'; s.el.style.left = ev.clientX + 'px'; s.el.style.top = ev.clientY + 'px';
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
 });
-cv.addEventListener('wheel', ev => { if (R3 && !fps) { R3.zoomBy(ev.deltaY > 0 ? 1 / 1.12 : 1.12); ev.preventDefault(); } }, { passive: false });
 cv.addEventListener('pointermove', ev => {
   if (ev.pointerType === 'mouse' && R3 && fps && human && human.alive && !paused && (document.pointerLockElement === cv)) { human.ang += (ev.movementX || 0) * .0027; pitch = Math.max(-.8, Math.min(.8, pitch - (ev.movementY || 0) * .0027)); mouse.has = true; return; }
   if (ev.pointerType === 'mouse') { mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.has = true; return; }
   for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickMove(s, ev);
 });
 const up = ev => {
-  if (ev.pointerType === 'mouse') { if (ev.button === 0) mouse.down = false; return; }
+  if (ev.pointerType === 'mouse') { if (ev.button === 0) mouse.down = false; if (ev.button === 2) mouse.right = false; return; }
   for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickEnd(s);
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('blur', () => { keys.clear(); mouse.down = false; });
+window.addEventListener('blur', () => { keys.clear(); mouse.down = false; mouse.right = false; });
+window.addEventListener('wheel', ev => { if (paused || !human || shopOpen || invOpen) return; if (R3 && !fps && ev.target === cv && ev.ctrlKey) return; cycleSlot(ev.deltaY > 0 ? 1 : -1); }, { passive: true });
 window.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   if (paused || !human) return;
-  if (e.code === 'KeyE') { shopOpen ? closeShop() : openShop(); }
-  else if (e.code === 'KeyQ') cycleWep(human, 1);
-  else if (e.code === 'KeyR') doUse('egg');
-  else if (e.code === 'KeyF') doUse('apple');
-  else if (e.code === 'KeyT') doUse('tnt');
-  else if (e.code === 'KeyV') doUse('pot');
-  else if (e.code === 'KeyB') doUse('blk');
-  else if (e.code === 'KeyI') toggleInv();
+  if (e.code === 'KeyE') toggleInv();
+  else if (e.code === 'KeyF') { if (nearShop(human)) shopOpen ? closeShop() : openShop(); }
   else if (e.code === 'KeyC' && R3) setView(!fps);
-  else if (e.code.startsWith('Digit')) equip(WORDER[+e.code.slice(5) - 1]);
+  else if (e.code === 'Space') { if (jy === 0 && !e.repeat) jv = 215; }
+  else if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code.slice(5) - 1);
   else if (e.code === 'Escape') showMenu();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
@@ -1215,8 +1225,8 @@ tap('#zIn', () => { if (R3 && !fps) R3.zoomBy(1.2); });
 tap('#zOut', () => { if (R3 && !fps) R3.zoomBy(1 / 1.2); });
 
 tap('#bInv', () => toggleInv());
-tap('#bBridge', () => doUse('egg'));
-tap('#bShop', () => { shopOpen ? closeShop() : openShop(); });
+tap('#bBridge', () => rightClick());
+tap('#bShop', () => { if (nearShop(human)) shopOpen ? closeShop() : openShop(); });
 tap('#shopX', closeShop);
 tap('#bMenu', showMenu);
 
@@ -1237,26 +1247,58 @@ function equip(k) {
   human.wep = k;
   if (net.client) { net.ws++; net.myWepT = performance.now(); }
 }
-let hbSig = '', invOpen = false, invSig = '';
+let hbSig = '', invOpen = false, invSig = '', held = 'w:knife';
+const SLOTICON = { egg: ['🥚', 'Uovo Ponte'], apple: ['🍎', "Mela d'oro"], tnt: ['🧨', 'TNT'], pot: ['🧪', 'Pozione di velocità'] };
+function slotsOf(e) {
+  const l = WORDER.filter(k => e.guns[k]).map(k => 'w:' + k);
+  for (const k of BLKK) if (e.blk[k] > 0) l.push('b:' + k);
+  if (e.ponte > 0) l.push('egg'); if (e.apples > 0) l.push('apple'); if (e.tnt > 0) l.push('tnt'); if (e.pots > 0) l.push('pot');
+  return l;
+}
+function selectSlot(i) { const l = slotsOf(human); if (l[i]) { held = l[i]; hbSig = ''; } }
+function cycleSlot(d) { const l = slotsOf(human); if (!l.length) return; let i = l.indexOf(held); i = (i + d + l.length) % l.length; held = l[i]; hbSig = ''; }
+// l'oggetto in mano decide l'arma: senza un'arma in mano si colpisce col coltello
+let seenGuns = null;
+function syncHeld(e) {
+  if (!seenGuns || e.id !== seenGuns.id) { seenGuns = { id: e.id }; for (const k in e.guns) seenGuns[k] = 1; held = 'w:' + e.wep; }
+  for (const k of WORDER) { if (!e.guns[k]) delete seenGuns[k]; else if (!seenGuns[k]) { seenGuns[k] = 1; held = 'w:' + k; } } // un'arma appena comprata finisce in mano
+  const l = slotsOf(e);
+  if (l.indexOf(held) < 0) held = l.indexOf('w:' + e.wep) >= 0 ? 'w:' + e.wep : l[0];
+  const want = held.indexOf('w:') === 0 ? held.slice(2) : 'knife';
+  if (e.wep !== want && e.guns[want]) { e.wep = want; if (net.client) { net.ws++; net.myWepT = performance.now(); } }
+}
+function nearFacing(e) { const sh = nearShop(e); if (!sh) return null; const a = Math.atan2(sh.y - e.y, sh.x - e.x); return Math.abs(Math.atan2(Math.sin(a - e.ang), Math.cos(a - e.ang))) < .8 || Math.hypot(sh.x - e.x, sh.y - e.y) < 55 ? sh : null; }
+function useHeld() {
+  if (!human || !human.alive) return;
+  if (held.indexOf('b:') === 0) { const t = held.slice(2); if (human.blkSel !== t) doUse('sel:' + t); doUse('blk'); }
+  else if (SLOTICON[held]) doUse(held);
+}
+function rightClick() {
+  if (!human || !human.alive || paused) return;
+  if (nearFacing(human)) { shopOpen ? closeShop() : openShop(); return; }
+  useHeld();
+}
+let rtT = 0;
+function rightRepeat(dt) { rtT -= dt; if (mouse.right && rtT <= 0 && human && human.alive && held.indexOf('b:') === 0) { rtT = .16; useHeld(); } }
 function renderHotbar() {
   const e = human; if (!e) return;
-  const owned = WORDER.filter(k => e.guns[k]);
-  const sig = [e.wep, owned.join(), e.ponte, e.apples, e.tnt, e.pots, BLKK.map(k => e.blk[k]).join(), e.blkSel].join('|');
+  syncHeld(e);
+  const l = slotsOf(e);
+  const sig = [held, l.join(), e.ponte, e.apples, e.tnt, e.pots, BLKK.map(k => e.blk[k]).join()].join('|');
   if (sig === hbSig) return; hbSig = sig;
   let h = '';
-  for (const k of owned) h += '<button class="slot own' + (e.wep === k ? ' sel' : '') + '" data-k="' + k + '" title="' + WEP[k].n + '" aria-label="' + WEP[k].n + '"><span class="sk">' + (WORDER.indexOf(k) + 1) + '</span>' + WEP[k].icon + '</button>';
-  const util = (k, ic, n, key, ttl, always) => (n > 0 || always) ? '<button class="slot' + (n > 0 ? ' own' : '') + '" data-k="' + k + '" title="' + ttl + '" aria-label="' + ttl + '"><span class="sk">' + key + '</span>' + ic + '<span class="sc">' + n + '</span></button>' : '';
-  h += util('egg', '🥚', e.ponte, 'R', 'Uova ponte (R)', true) + util('apple', '🍎', e.apples, 'F', "Mela d'oro (F)") + util('tnt', '🧨', e.tnt, 'T', 'TNT (T)') + util('pot', '🧪', e.pots, 'V', 'Pozione di velocità (V)');
-  for (const k of BLKK) if (e.blk[k] > 0) h += '<button class="slot own' + (e.blkSel === k ? ' sel' : '') + '" data-k="blk:' + k + '" title="' + BLK[k].n + ' (B)" aria-label="' + BLK[k].n + '"><span class="sk">B</span>' + BLK[k].icon + '<span class="sc">' + e.blk[k] + '</span></button>';
+  l.forEach((k, i) => {
+    let ic, nm, n = 0;
+    if (k.indexOf('w:') === 0) { ic = WEP[k.slice(2)].icon; nm = WEP[k.slice(2)].n; }
+    else if (k.indexOf('b:') === 0) { const t = k.slice(2); ic = BLK[t].icon; nm = BLK[t].n; n = e.blk[t]; }
+    else { ic = SLOTICON[k][0]; nm = SLOTICON[k][1]; n = k === 'egg' ? e.ponte : k === 'apple' ? e.apples : k === 'tnt' ? e.tnt : e.pots; }
+    h += '<button class="slot own' + (held === k ? ' sel' : '') + '" data-k="' + k + '" title="' + nm + '" aria-label="' + nm + '"><span class="sk">' + (i + 1) + '</span>' + ic + (n ? '<span class="sc">' + n + '</span>' : '') + '</button>';
+  });
   $('#hotbar').innerHTML = h;
 }
 $('#hotbar').addEventListener('click', ev => {
   const b = ev.target.closest('.slot'); if (!b || paused || !human) return;
-  const k = b.dataset.k;
-  if (k.indexOf('blk:') === 0) { const t = k.slice(4); if (human.blkSel === t) doUse('blk'); else doUse('sel:' + t); }
-  else if (k === 'egg' || k === 'apple' || k === 'tnt' || k === 'pot') doUse(k);
-  else equip(k);
-  hbSig = '';
+  held = b.dataset.k; hbSig = '';
 });
 function toggleInv() { if (invOpen) closeInv(); else openInv(); }
 function openInv() { if (!human) return; releaseMouse(); closeShop(); invOpen = true; $('#inv').style.display = 'block'; invSig = ''; renderInv(); }
@@ -1264,11 +1306,11 @@ function closeInv() { invOpen = false; $('#inv').style.display = 'none'; }
 function renderInv() {
   const e = human; if (!e) return;
   const t = teams[e.team];
-  const sig = JSON.stringify([e.res, e.guns, e.wep, e.up, e.ponte, e.armor, e.apples, e.tnt, e.pots, e.blk, t.gen, t.trap, Math.round(e.dmgMul * 10)]);
+  const sig = JSON.stringify([held, e.res, e.guns, e.wep, e.up, e.ponte, e.armor, e.apples, e.tnt, e.pots, e.blk, t.gen, t.trap, Math.round(e.dmgMul * 10)]);
   if (sig === invSig) return; invSig = sig;
   let h = '<div class="invres"><span>⚙️ ' + e.res.iron + ' ferro</span><span>🟡 ' + e.res.gold + ' oro</span><span>💎 ' + e.res.diamond + ' diamanti</span></div>';
   for (const k of WORDER) {
-    const w = WEP[k], own = !!e.guns[k], sel = e.wep === k;
+    const w = WEP[k], own = !!e.guns[k], sel = held === 'w:' + k;
     h += '<button class="it ' + (sel ? 'ok' : own ? '' : 'no') + '" data-k="' + k + '"><span>' + w.icon + ' ' + w.n + '<small>' + (w.melee ? 'Mischia' : 'Distanza') + ' · danno ' + Math.round(w.dmg * e.dmgMul) + ' · ricarica ' + w.cd + 's</small></span><span class="p">' + (sel ? 'Equipaggiata' : own ? 'Equipaggia' : 'Non posseduta') + '</span></button>';
   }
   h += '<div class="invres" style="margin-top:8px"><span>🛡 Armatura liv. ' + e.armor + '/3 (−' + e.armor * 15 + '% danni)</span></div>';
@@ -1277,7 +1319,7 @@ function renderInv() {
   h += '<div class="invnote">⚠️ Se muori perdi solo l\'arma equipaggiata: il resto dell\'inventario resta tuo.</div>';
   $('#invBody').innerHTML = h;
 }
-$('#invBody').addEventListener('click', ev => { const b = ev.target.closest('button[data-k]'); if (b) { equip(b.dataset.k); invSig = ''; renderInv(); } });
+$('#invBody').addEventListener('click', ev => { const b = ev.target.closest('button[data-k]'); if (b && human.guns[b.dataset.k]) { held = 'w:' + b.dataset.k; hbSig = ''; invSig = ''; renderInv(); } });
 $('#invX').addEventListener('click', closeInv);
 
 /* ---------- online (Supabase): account, party, partita condivisa ---------- */
@@ -1486,12 +1528,12 @@ function sendSnap() {
     e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0]),
     c: teams.map(t => [rd(t.core.hp), t.core.max, t.core.alive ? 1 : 0, t.gen, t.trap ? 1 : 0]),
     k: pk.map(q => [rd(q.x), rd(q.y), q.type === 'weapon' ? q.key : q.type, q.amt || 1]),
-    b: bul.map(q => [rd(q.x), rd(q.y), q.k === 'bazooka' ? 1 : 0]),
+    b: bul.map(q => [rd(q.x), rd(q.y), q.k === 'bazooka' ? 1 : q.k === 'egg' ? 2 : 0, rd(q.vx || 0), rd(q.vy || 0)]),
     m: mobs.map(q => [rd(q.x), rd(q.y), q.hp, q.hitT > 0 ? 1 : 0]),
     l: lucky.map(q => (q.alive ? 1 : 0)),
     br: bridges.slice(4).map(q => [rd(q.ax), rd(q.ay), rd(q.bx), rd(q.by)]),
     x: tnts.map(q => [rd(q.x), rd(q.y), +q.t.toFixed(1)]),
-    bk: Array.from(blocks.values()).map(q => [q.gx, q.gy, BLKK.indexOf(q.type), q.floor ? 1 : 0, rd(q.hp), q.team]),
+    bk: ((net.snapN = (net.snapN || 0) + 1), net.lastBver !== bver || net.snapN % 30 === 0) ? (net.lastBver = bver, Array.from(blocks.values()).map(q => [q.gx, q.gy, BLKK.indexOf(q.type), q.floor ? 1 : 0, rd(q.hp), q.team])) : undefined,
     g: msgs.map(q => q.t), p, ev: net.ev.splice(0)
   };
   if (ended && net.endInfo) sn.end = net.endInfo;
@@ -1524,13 +1566,13 @@ function applySnap(s) {
   });
   s.c.forEach((c, i) => { const t = teams[i]; t.core.hp = c[0]; t.core.max = c[1]; t.core.alive = !!c[2]; t.gen = c[3]; t.trap = !!c[4]; });
   pk = s.k.map(q => ({ x: q[0], y: q[1], type: WEP[q[2]] ? 'weapon' : q[2], key: q[2], amt: q[3] }));
-  bul = s.b.map(q => ({ x: q[0], y: q[1], k: q[2] ? 'bazooka' : 'pistol' }));
+  bul = s.b.map(q => ({ x: q[0], y: q[1], k: q[2] === 1 ? 'bazooka' : q[2] === 2 ? 'egg' : 'pistol', vx: q[3] || 0, vy: q[4] || 0 }));
   mobs = s.m.map(q => ({ x: q[0], y: q[1], hp: q[2], hitT: q[3] ? .1 : 0, alive: true }));
   s.l.forEach((v, i) => { if (lucky[i]) lucky[i].alive = !!v; });
   bridges.length = 4;
   for (const q of s.br) bridges.push({ ax: q[0], ay: q[1], bx: q[2], by: q[3], w: 64, built: true });
   tnts = (s.x || []).map(q => ({ x: q[0], y: q[1], t: q[2], team: 0 }));
-  blocks = new Map();
+  if (s.bk) { blocks = new Map(); }
   for (const q of s.bk || []) blocks.set(q[0] + ',' + q[1], { gx: q[0], gy: q[1], type: BLKK[q[2]] || 'lana', floor: !!q[3], hp: q[4], team: q[5] });
   msgs = s.g.map(t => ({ t: String(t).slice(0, 120), life: 5 }));
   const me = s.p && s.p[myId()];
@@ -1605,6 +1647,8 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   lastDt = dt;
+  if (jv !== 0 || jy > 0) { jv -= 760 * dt; jy += jv * dt; if (jy <= 0) { jy = 0; jv = 0; } }
+  if (running && !paused) rightRepeat(dt);
   const vv = window.visualViewport, cw = Math.floor(vv ? vv.width : window.innerWidth), ch = Math.floor(vv ? vv.height : window.innerHeight);
   if (cw !== vw || ch !== vh) resize();
   if (running && !paused && !ended) { if (net.client) clientFrame(dt); else update(dt); updateHud(dt); }
@@ -1618,8 +1662,8 @@ try { if (window.matchMedia && matchMedia('(pointer: coarse)').matches) document
 newGame(1); paused = true; $('#menu').classList.add('on'); $('#end').classList.remove('on');
 requestAnimationFrame(frame);
 
-if (window.__MK_TEST) window.__MK = { newGame, update, draw, updateHud, state: () => ({ ents, teams, mobs, pk, volc, bridges, time, ended, human }), setPaused: v => { paused = v; }, buy, cost, fire,
-  blocks: () => blocks, tnts: () => tnts, hurt, useItem, placeBlock, hitBlock, explodeTnt, cellKey, buyable, solidAt, doUse, net, keys, startNet, kill, equip, placeBridge, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
+if (window.__MK_TEST) window.__MK = { newGame, update, draw, updateHud, state: () => ({ ents, teams, mobs, pk, bul, volc, bridges, time, ended, human }), setPaused: v => { paused = v; }, buy, cost, fire,
+  blocks: () => blocks, bver: () => bver, tnts: () => tnts, hurt, useItem, placeBlock, hitBlock, explodeTnt, cellKey, buyable, solidAt, doUse, net, keys, startNet, kill, equip, placeBridge, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
 })();
 </script>
 </body>
