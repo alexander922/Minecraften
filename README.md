@@ -6,9 +6,9 @@ Un solo file: `index.html`, nessuna installazione.
 ## Come si gioca
 - Quattro squadre, ognuna con un'isola e un **nucleo** da proteggere. Se il nucleo viene rotto, quella squadra non rinasce più.
 - Al centro: **vulcano**, spawner di minerali (ferro, oro, diamanti), lucky block, 2 spawner di zombie e due negozi:
-  - **Crafting**: Pistola primaria, Stecco Fling, Mitragliatrice, **Bazooka Lollolacustre**, Ponti, Materiale Infinito.
+  - **Crafting**: Pistola primaria, Stecco Fling, Mitragliatrice, **Bazooka Lollolacustre**, **Uova Ponte** (ogni uovo costruisce un ponte), Materiale Infinito.
   - **Potenziamenti** (solo diamanti): Salute (alza anche il nucleo), Potenza, Nucleo.
-- Quando il vulcano erutta, la lava uccide: rinasci senza inventario e lasci solo l'arma che usavi.
+- Quando il vulcano erutta, la lava uccide. Se muori (lava, nemici o vuoto) **perdi solo l'arma equipaggiata**: il resto dell'inventario resta tuo. L'arma persa cade a terra (nel vuoto va perduta).
 - Modalità: 1v1v1v1, 2v2v2v2, 3v3v3v3, 4v4v4v4 (compagni e avversari sono bot).
 
 ## Controlli
@@ -17,8 +17,9 @@ Un solo file: `index.html`, nessuna installazione.
 | Muovi | WASD / frecce | stick sinistro |
 | Mira e spara | mouse + clic | stick destro |
 | Negozio | E | 🛒 |
-| Cambia arma | Q, 1-5, rotella | 🔄 |
-| Ponte | R | 🌉 |
+| Cambia arma | 1-5 o barra in basso | barra in basso |
+| Inventario | I | 🎒 |
+| Lancia uovo ponte | R | 🥚 |
 
 Il gioco si adatta in tempo reale a ogni dimensione dello schermo (anche aprendo/chiudendo un pieghevole o ruotando il telefono).
 

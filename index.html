@@ -69,6 +69,18 @@ input{-webkit-user-select:text;user-select:text;font:inherit;color:#fff;backgrou
   #log{top:calc(132px + var(--sat))}
   #banner{top:calc(196px + var(--sat));width:90vw}
 }
+#hotbar{position:fixed;left:50%;bottom:calc(30px + var(--sab));transform:translateX(-50%);display:flex;gap:5px;z-index:4}
+body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + var(--sab))}
+.slot{position:relative;width:clamp(36px,8vmin,52px);height:clamp(36px,8vmin,52px);border-radius:10px;border:2px solid rgba(255,255,255,.3);background:rgba(10,20,45,.72);color:#fff;font-size:clamp(16px,3.8vmin,24px);padding:0;cursor:pointer;touch-action:manipulation;opacity:.38;display:flex;align-items:center;justify-content:center}
+.slot.own{opacity:1}
+.slot.sel{border-color:#ffd84d;box-shadow:0 0 10px #ffd84d88;transform:translateY(-4px)}
+.slot .sk{position:absolute;top:1px;left:4px;font-size:10px;opacity:.85}
+.slot .sc{position:absolute;bottom:0;right:4px;font-size:11px;font-weight:700;color:#ffd84d}
+#inv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:min(86vh,92%);overflow:auto;background:rgba(12,20,44,.96);border:2px solid #7d9cff;border-radius:14px;padding:10px;z-index:6;display:none;touch-action:pan-y}
+#inv h3{margin:2px 0 8px;font-size:clamp(15px,3.4vmin,20px);display:flex;justify-content:space-between;align-items:center}
+#inv .x{background:#7a2230;border:0;color:#fff;border-radius:8px;padding:4px 10px;font-size:16px;cursor:pointer}
+.invres{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px;font-size:clamp(12px,2.8vmin,15px)}
+.invnote{margin-top:8px;font-size:12px;opacity:.85}
 </style>
 </head>
 <body>
@@ -79,21 +91,27 @@ input{-webkit-user-select:text;user-select:text;font:inherit;color:#fff;backgrou
 <div id="log" class="hud"></div>
 <div id="banner" class="hud"></div>
 <div id="respawn" class="hud"></div>
-<div id="hint" class="hud">WASD muovi · Mouse mira/spara · E negozio · Q/1-5/rotella arma · R ponte</div>
+<div id="hint" class="hud">WASD muovi · Mouse mira/spara · 1-5 arma · I inventario · E negozio · R uovo ponte</div>
 <div id="mmw"><canvas id="mm"></canvas></div>
 <div class="stick" id="stickL"><i></i></div>
 <div class="stick" id="stickR"><i></i></div>
 
 <div id="btns">
-  <button class="btn" id="bBridge" aria-label="Ponte">🌉</button>
+  <button class="btn" id="bBridge" aria-label="Lancia uovo ponte">🥚</button>
   <button class="btn" id="bShop" aria-label="Negozio">🛒</button>
-  <button class="btn" id="bWep" aria-label="Cambia arma">🔄</button>
+  <button class="btn" id="bInv" aria-label="Inventario">🎒</button>
 </div>
 <button class="btn" id="bMenu" aria-label="Menu">☰</button>
 
 <div id="shop">
   <h3><span id="shopTitle"></span><button class="x" id="shopX">✕</button></h3>
   <div id="shopBody"></div>
+</div>
+
+<div id="hotbar"></div>
+<div id="inv">
+  <h3><span>🎒 Inventario</span><button class="x" id="invX">✕</button></h3>
+  <div id="invBody"></div>
 </div>
 
 <div class="overlay on" id="menu">
@@ -131,11 +149,11 @@ input{-webkit-user-select:text;user-select:text;font:inherit;color:#fff;backgrou
     </div>
     <div class="howto">
       <b>Obiettivo:</b> distruggi i nuclei avversari e proteggi il tuo. Senza nucleo non si rinasce più: l'ultima squadra in piedi vince.<br>
-      <b>Centro:</b> spawner di minerali (⚙️ ferro, 🟡 oro, 💎 diamanti), lucky block, 2 spawner di zombie e due negozi: <b>Crafting</b> (armi, ponti, materiale infinito) e <b>Potenziamenti</b> (solo diamanti).<br>
-      <b>Vulcano:</b> quando erutta la lava uccide all'istante: rinasci senza inventario e lasci cadere solo l'arma che usavi.<br>
+      <b>Centro:</b> spawner di minerali (⚙️ ferro, 🟡 oro, 💎 diamanti), lucky block, 2 spawner di zombie e due negozi: <b>Crafting</b> (armi, uova ponte, materiale infinito) e <b>Potenziamenti</b> (solo diamanti).<br>
+      <b>Vulcano e morte:</b> quando erutta la lava uccide all'istante. Se muori (lava, nemici o vuoto) perdi <b>solo l'arma equipaggiata</b>: il resto dell'inventario resta tuo.<br>
       <b>Armi:</b> coltello, stecco fling, pistola, mitragliatrice, Bazooka Lollolacustre.<br>
-      <b>PC:</b> WASD, mouse (mira + clic), E negozio, Q/1-5 arma, R ponte.<br>
-      <b>Telefono/pieghevole:</b> stick sinistro = muovi, stick destro = mira e spara, pulsanti a destra = ponte, negozio, arma.
+      <b>PC:</b> WASD, mouse (mira + clic), 1-5 o barra in basso per l'arma, I inventario, E negozio, R lancia un uovo ponte (serve un 🥚).<br>
+      <b>Telefono/pieghevole:</b> stick sinistro = muovi, stick destro = mira e spara, pulsanti a destra = uovo ponte, negozio, inventario; tocca la barra in basso per cambiare arma.
     </div>
     <div class="copy">Ideato e firmato da Minecraften.<br>Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio).<br>Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.</div>
   </div>
@@ -180,7 +198,7 @@ const WEP = {
   knife:   { n: 'Coltello', melee: true, range: 40, dmg: 18, cd: .35, knock: 140, icon: '🔪' },
   stecco:  { n: 'Stecco Fling', melee: true, range: 56, dmg: 5, cd: .7, knock: 1000, icon: '🪄' },
   pistol:  { n: 'Pistola primaria', dmg: 12, cd: .42, spd: 760, range: 560, spread: .03, icon: '🔫' },
-  mg:      { n: 'Mitragliatrice', dmg: 6, cd: .09, spd: 860, range: 520, spread: .1, icon: '🔫' },
+  mg:      { n: 'Mitragliatrice', dmg: 6, cd: .09, spd: 860, range: 520, spread: .1, icon: '🔥' },
   bazooka: { n: 'Bazooka Lollolacustre', dmg: 50, cd: 1.5, spd: 440, range: 760, spread: 0, splash: 100, knock: 600, icon: '🚀' }
 };
 const WORDER = ['knife', 'stecco', 'pistol', 'mg', 'bazooka'];
@@ -189,7 +207,7 @@ const ITEMS = [
   { k: 'stecco', n: 'Stecco Fling', d: 'Lancia i nemici nel vuoto', cost: { iron: 4 } },
   { k: 'mg', n: 'Mitragliatrice', d: 'Fuoco rapido', cost: { iron: 8, gold: 4 } },
   { k: 'bazooka', n: 'Bazooka Lollolacustre', d: 'Esplosione ad area, rade al suolo i nuclei', cost: { iron: 8, gold: 6, diamond: 3 } },
-  { k: 'ponte', n: 'Ponte x5', d: 'Costruisci ponti sul vuoto (R / 🌉)', cost: { iron: 3 } },
+  { k: 'ponte', n: 'Uova Ponte ×3', d: 'Ogni uovo costruisce un ponte sul vuoto (R / 🥚)', cost: { iron: 3 } },
   { k: 'infinito', n: 'Materiale Infinito', d: 'Risorse extra continue per tutta la squadra (max 3)', cost: { diamond: 5 } }
 ];
 const UPG = [
@@ -267,11 +285,12 @@ function makeEnt(team, idx, isHuman) {
     res: { iron: 0, gold: 0, diamond: 0 }, ponte: 0, dmgMul: 1, cd: 0, up: { hp: 0, dmg: 0, core: 0 }, think: Math.random() * .3,
     goal: null, hitT: 0, kills: 0, inv: 0, i1: 4, i2: 10, i3: 24, lastBy: null, lastT: -99, bcd: 0 };
 }
-function spawnEnt(e) {
+function spawnEnt(e, keep) {
   const n = NODES[teams[e.team].node], a = rnd(0, TAU), r = rnd(70, 130);
   e.x = n.x + Math.cos(a) * r; e.y = n.y + Math.sin(a) * r;
   e.hp = e.maxHp; e.alive = true; e.vx = e.vy = 0; e.fall = 0;
-  e.guns = { knife: true }; e.wep = 'knife'; e.res = { iron: 0, gold: 0, diamond: 0 }; e.ponte = 0;
+  if (!keep) { e.guns = { knife: true }; e.wep = 'knife'; e.res = { iron: 0, gold: 0, diamond: 0 }; e.ponte = 0; }
+  else if (!e.guns[e.wep]) e.wep = bestWep(e); // rinasci con il resto dell'inventario
   e.cd = .5; e.respawnT = 0; e.goal = null; e.inv = 2;
 }
 function newGame(size, players) {
@@ -298,7 +317,7 @@ function newGame(size, players) {
   shops = [{ x: C - 260, y: C + 150, kind: 'upg' }, { x: C + 260, y: C - 150, kind: 'items' }];
   volc = { state: 'calm', t: rnd(18, 24), R: 0 };
   cam.x = human.x; cam.y = human.y; running = true; ended = false; paused = false;
-  closeShop(); addMsg('Partita iniziata! Proteggi il tuo nucleo.');
+  closeShop(); closeInv(); addMsg('Partita iniziata! Proteggi il tuo nucleo.');
   $('#menu').classList.remove('on'); $('#end').classList.remove('on');
 }
 function addMsg(t) { msgs.push({ t, life: 7 }); if (msgs.length > 5) msgs.shift(); }
@@ -345,15 +364,15 @@ function kill(e, reason, by) {
   const t = teams[e.team];
   if (!by && e.lastBy && time - e.lastT < 6) by = e.lastBy;
   if (by && by !== e && by.team !== e.team) by.kills++;
-  if (reason === 'lava') {
-    // rinasce senza inventario: lascia solo l'arma che usava
-    if (e.wep !== 'knife') { const a = Math.atan2(e.y - C, e.x - C); pk.push({ x: C + Math.cos(a) * 205, y: C + Math.sin(a) * 205, type: 'weapon', key: e.wep }); }
-    fx(e.x, e.y, '#ff7a1a', 22, 200);
-  } else if (reason !== 'void') {
-    for (const k of ['iron', 'gold', 'diamond']) { const n = Math.floor(e.res[k] * .6); if (n > 0) dropPk(e.x, e.y, k, n); }
-    if (e.wep !== 'knife' && Math.random() < .5) dropPk(e.x, e.y, 'weapon', 1, e.wep);
-    fx(e.x, e.y, TEAMS[e.team].col, 16, 180);
+  // se muori perdi SOLO l'arma equipaggiata: il resto dell'inventario resta tuo
+  const lost = e.wep;
+  if (lost !== 'knife' && e.guns[lost]) {
+    delete e.guns[lost];
+    if (reason === 'lava') { const a = Math.atan2(e.y - C, e.x - C); pk.push({ x: C + Math.cos(a) * 205, y: C + Math.sin(a) * 205, type: 'weapon', key: lost }); }
+    else if (reason !== 'void') dropPk(e.x, e.y, 'weapon', 1, lost);
   }
+  if (reason === 'lava') fx(e.x, e.y, '#ff7a1a', 22, 200);
+  else if (reason !== 'void') fx(e.x, e.y, TEAMS[e.team].col, 16, 180);
   addMsg(reason === 'lava' ? '🌋 ' + (you(e) ? 'Sei finito' : e.name + ' è finito') + ' nella lava!'
     : reason === 'void' ? '🕳️ ' + (you(e) ? 'Sei caduto' : e.name + ' è caduto') + ' nel vuoto'
     : by ? '⚔️ ' + by.name + ' ha eliminato ' + e.name : '☠️ ' + e.name + ' eliminato');
@@ -410,7 +429,7 @@ function buy(e, kind, key) {
   const t = teams[e.team];
   if (kind === 'items') {
     if (WEP[key]) { e.guns[key] = true; if (e.human) e.wep = key; }
-    else if (key === 'ponte') e.ponte += 5;
+    else if (key === 'ponte') e.ponte += 3;
     else if (key === 'infinito') { t.gen++; addMsg('♾️ ' + t.name + ' ha il Materiale Infinito (liv. ' + t.gen + ')'); }
   } else {
     if (key === 'hp') { e.maxHp += 25; e.hp += 25; t.core.max += 60; t.core.hp += 60; }
@@ -457,10 +476,12 @@ function walk(e, vx, vy, dt) {
   else if (walkable(e.x, ny)) e.y = ny;
 }
 function placeBridge(e) {
-  if (e.ponte <= 0 || bridges.length >= 90 || e.bcd > 0) return;
+  if (e.bcd > 0) return;
+  if (e.ponte <= 0) { e.bcd = .6; if (e.human) addFloat(e.x, e.y - 20, '🥚 Serve un Uovo Ponte (Crafting)', e); return; }
+  if (bridges.length >= 90) return;
   e.ponte--; e.bcd = .25;
   bridges.push({ ax: e.x, ay: e.y, bx: e.x + Math.cos(e.ang) * 130, by: e.y + Math.sin(e.ang) * 130, w: 64, built: true });
-  addFloat(e.x, e.y - 20, '🌉', e);
+  addFloat(e.x, e.y - 20, '🥚→🌉', e);
 }
 function bestWep(e) { for (const k of ['bazooka', 'mg', 'pistol', 'knife']) if (e.guns[k]) return k; return 'knife'; }
 function cycleWep(e, dir) {
@@ -644,7 +665,7 @@ function update(dt) {
     if (!e.alive) {
       if (e.respawnT > 0) {
         if (!teams[e.team].core.alive) e.respawnT = -1;
-        else { e.respawnT -= dt; if (e.respawnT <= 0) spawnEnt(e); }
+        else { e.respawnT -= dt; if (e.respawnT <= 0) spawnEnt(e, true); }
       }
       continue;
     }
@@ -870,7 +891,7 @@ function updateHud(dt) {
   hudT -= dt; if (hudT > 0) return; hudT = .12;
   const e = human, w = WEP[e.wep];
   $('#stats').innerHTML = '❤️ ' + Math.max(0, Math.ceil(e.hp)) + '/' + e.maxHp + ' &nbsp; ' + w.icon + ' ' + w.n +
-    '<br>⚙️ ' + e.res.iron + ' &nbsp; 🟡 ' + e.res.gold + ' &nbsp; 💎 ' + e.res.diamond + ' &nbsp; 🌉 ' + e.ponte + ' &nbsp; ⚔️ ' + e.kills;
+    '<br>⚙️ ' + e.res.iron + ' &nbsp; 🟡 ' + e.res.gold + ' &nbsp; 💎 ' + e.res.diamond + ' &nbsp; 🥚 ' + e.ponte + ' &nbsp; ⚔️ ' + e.kills;
   $('#cores').innerHTML = teams.map(t => {
     const n = ents.filter(x => x.team === t.id && (x.alive || x.respawnT > 0)).length;
     return '<div class="core" style="border-color:' + t.col + '"><b style="color:' + t.col + '">' + t.name + '</b> ' + (t.core.alive ? '💠 ' + Math.ceil(t.core.hp) : '💀') + ' <small>👤' + n + '</small></div>';
@@ -883,6 +904,7 @@ function updateHud(dt) {
   const r = $('#respawn');
   if (!e.alive) { r.style.display = 'block'; r.textContent = e.respawnT > 0 ? 'Rinasci tra ' + Math.ceil(e.respawnT) + '…' : 'Il tuo nucleo è distrutto'; } else r.style.display = 'none';
   $('#bShop').classList.toggle('glow', e.alive && !!nearShop(e));
+  renderHotbar(); if (invOpen) renderInv();
 }
 
 /* ---------- input ---------- */
@@ -925,7 +947,6 @@ const up = ev => {
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('wheel', e => { if (human && human.alive && !paused) cycleWep(human, e.deltaY > 0 ? 1 : -1); }, { passive: true });
 window.addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 window.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
@@ -935,12 +956,13 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyE') { shopOpen ? closeShop() : openShop(); }
   else if (e.code === 'KeyQ') cycleWep(human, 1);
   else if (e.code === 'KeyR') wantBridge = true;
-  else if (e.code.startsWith('Digit')) { const k = WORDER[+e.code.slice(5) - 1]; if (k && human.guns[k]) { human.wep = k; if (net.client) { net.ws++; net.myWepT = performance.now(); } } }
+  else if (e.code === 'KeyI') toggleInv();
+  else if (e.code.startsWith('Digit')) equip(WORDER[+e.code.slice(5) - 1]);
   else if (e.code === 'Escape') showMenu();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
 const tap = (id, fn) => { const el = $(id); el.addEventListener('click', ev => { ev.preventDefault(); fn(); }); };
-tap('#bWep', () => { if (human && human.alive) cycleWep(human, 1); });
+tap('#bInv', () => toggleInv());
 tap('#bBridge', () => { wantBridge = true; });
 tap('#bShop', () => { shopOpen ? closeShop() : openShop(); });
 tap('#shopX', closeShop);
@@ -956,6 +978,47 @@ selMode(mode);
 tap('#goBtn', () => newGame(mode));
 tap('#againBtn', () => { if (net.active) backToMenu(); else newGame(mode); });
 tap('#menuBtn', () => backToMenu());
+
+/* ---------- barra armi e inventario ---------- */
+function equip(k) {
+  if (!human || !human.alive || !k || !human.guns[k]) return;
+  human.wep = k;
+  if (net.client) { net.ws++; net.myWepT = performance.now(); }
+}
+const HB = WORDER.map((k, i) => ({ k, key: String(i + 1) })).concat([{ k: 'egg', key: 'R' }]);
+let hbSig = '', invOpen = false, invSig = '';
+function renderHotbar() {
+  const e = human; if (!e) return;
+  const sig = e.wep + '|' + WORDER.map(k => (e.guns[k] ? 1 : 0)).join('') + '|' + e.ponte;
+  if (sig === hbSig) return; hbSig = sig;
+  $('#hotbar').innerHTML = HB.map(sl => {
+    if (sl.k === 'egg') return '<button class="slot' + (e.ponte > 0 ? ' own' : '') + '" data-k="egg" title="Uova Ponte (R)" aria-label="Uova ponte"><span class="sk">R</span>🥚<span class="sc">' + e.ponte + '</span></button>';
+    return '<button class="slot' + (e.guns[sl.k] ? ' own' : '') + (e.wep === sl.k ? ' sel' : '') + '" data-k="' + sl.k + '" title="' + WEP[sl.k].n + '" aria-label="' + WEP[sl.k].n + '"><span class="sk">' + sl.key + '</span>' + WEP[sl.k].icon + '</button>';
+  }).join('');
+}
+$('#hotbar').addEventListener('click', ev => {
+  const b = ev.target.closest('.slot'); if (!b || paused) return;
+  if (b.dataset.k === 'egg') wantBridge = true; else equip(b.dataset.k);
+  hbSig = '';
+});
+function toggleInv() { if (invOpen) closeInv(); else openInv(); }
+function openInv() { if (!human) return; closeShop(); invOpen = true; $('#inv').style.display = 'block'; invSig = ''; renderInv(); }
+function closeInv() { invOpen = false; $('#inv').style.display = 'none'; }
+function renderInv() {
+  const e = human; if (!e) return;
+  const sig = JSON.stringify([e.res, e.guns, e.wep, e.up, e.ponte, teams[e.team].gen, Math.round(e.dmgMul * 10)]);
+  if (sig === invSig) return; invSig = sig;
+  let h = '<div class="invres"><span>⚙️ ' + e.res.iron + ' ferro</span><span>🟡 ' + e.res.gold + ' oro</span><span>💎 ' + e.res.diamond + ' diamanti</span><span>🥚 ' + e.ponte + ' uova ponte</span></div>';
+  for (const k of WORDER) {
+    const w = WEP[k], own = !!e.guns[k], sel = e.wep === k;
+    h += '<button class="it ' + (sel ? 'ok' : own ? '' : 'no') + '" data-k="' + k + '"><span>' + w.icon + ' ' + w.n + '<small>' + (w.melee ? 'Mischia' : 'Distanza') + ' · danno ' + Math.round(w.dmg * e.dmgMul) + ' · ricarica ' + w.cd + 's</small></span><span class="p">' + (sel ? 'Equipaggiata' : own ? 'Equipaggia' : 'Non posseduta') + '</span></button>';
+  }
+  h += '<div class="invnote">Potenziamenti: salute liv. ' + e.up.hp + ' · potenza liv. ' + e.up.dmg + ' · nucleo liv. ' + e.up.core + ' · materiale infinito liv. ' + teams[e.team].gen + '</div>';
+  h += '<div class="invnote">⚠️ Se muori perdi solo l\'arma equipaggiata: il resto dell\'inventario resta tuo.</div>';
+  $('#invBody').innerHTML = h;
+}
+$('#invBody').addEventListener('click', ev => { const b = ev.target.closest('button[data-k]'); if (b) { equip(b.dataset.k); invSig = ''; renderInv(); } });
+$('#invX').addEventListener('click', closeInv);
 
 /* ---------- online (Supabase): account, party, partita condivisa ---------- */
 const CFG = window.MK_CONFIG || {};
@@ -1249,12 +1312,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 resize();
+try { if (window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'); } catch (e) {}
 // sfondo del menu: partita dimostrativa ferma
 newGame(1); paused = true; $('#menu').classList.add('on'); $('#end').classList.remove('on');
 requestAnimationFrame(frame);
 
 if (window.__MK_TEST) window.__MK = { newGame, update, draw, updateHud, state: () => ({ ents, teams, mobs, pk, volc, bridges, time, ended, human }), setPaused: v => { paused = v; }, buy, cost, fire,
-  net, keys, startNet, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
+  net, keys, startNet, kill, equip, placeBridge, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
 })();
 </script>
 </body>
