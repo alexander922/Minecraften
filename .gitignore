@@ -1,0 +1,35 @@
+# Segreti e credenziali: non vanno MAI nel repository
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*service_role*
+*secret*
+supabase/.env
+supabase/.temp/
+supabase/.branches/
+
+# Dipendenze, build e log
+node_modules/
+dist/
+_site/
+*.log
+npm-debug.log*
+
+# File locali dell'editor e del sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Test e file temporanei
+scratch/
+tmp/
+*.tmp
+
+# NOTA: config.js resta nel repository di proposito. Contiene solo URL e chiave
+# pubblica "anon" di Supabase (pensata per il browser); la protezione dei dati
+# e' nelle policy RLS di supabase/minecraften.sql. La chiave "service_role"
+# non va mai messa in nessun file del progetto.

@@ -37,6 +37,7 @@ Progetto "Game server 1" (organizzazione "T and A games"). Tutte le tabelle hann
 Il workflow `.github/workflows/pages.yml` pubblica il sito a ogni push su `main`.
 In Settings → Pages scegli **Source: GitHub Actions**.
 
-## Copyright
-© 2026 Minecraften. Tutti i diritti riservati. Vedi [LICENSE](LICENSE).
+## Licenza
+Questo progetto è dedicato al pubblico dominio con **[CC0 1.0 Universal](LICENSE)**: puoi copiarlo, modificarlo e usarlo anche a fini commerciali, senza chiedere permesso.
+Il nome "Minecraften" non è collegato a Minecraft, Mojang Studios o Microsoft.
 Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.

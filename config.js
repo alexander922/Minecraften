@@ -1,4 +1,4 @@
-/* Minecraften - (c) 2026 Minecraften. Tutti i diritti riservati.
+/* Minecraften 2026 - licenza CC0 1.0 (pubblico dominio).
    Configurazione pubblica del client Supabase ("Game server 1").
    La chiave "anon" e' pensata per stare nel browser: la sicurezza e' garantita
    dalle policy RLS definite in supabase/minecraften.sql. */
