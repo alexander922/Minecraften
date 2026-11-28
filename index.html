@@ -81,6 +81,8 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 #inv .x{background:#7a2230;border:0;color:#fff;border-radius:8px;padding:4px 10px;font-size:16px;cursor:pointer}
 .invres{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px;font-size:clamp(12px,2.8vmin,15px)}
 .invnote{margin-top:8px;font-size:12px;opacity:.85}
+.shcat{margin:10px 0 2px;font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+#hotbar{flex-wrap:wrap;justify-content:center;max-width:94vw}
 </style>
 </head>
 <body>
@@ -91,7 +93,7 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 <div id="log" class="hud"></div>
 <div id="banner" class="hud"></div>
 <div id="respawn" class="hud"></div>
-<div id="hint" class="hud">WASD muovi · Mouse mira/spara · 1-5 arma · I inventario · E negozio · R uovo ponte</div>
+<div id="hint" class="hud">WASD muovi · Mouse mira/spara · 1-7 arma · I inventario · E negozio · R uovo · F mela · T TNT · V pozione · B blocco</div>
 <div id="mmw"><canvas id="mm"></canvas></div>
 <div class="stick" id="stickL"><i></i></div>
 <div class="stick" id="stickR"><i></i></div>
@@ -149,10 +151,10 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
     </div>
     <div class="howto">
       <b>Obiettivo:</b> distruggi i nuclei avversari e proteggi il tuo. Senza nucleo non si rinasce più: l'ultima squadra in piedi vince.<br>
-      <b>Centro:</b> spawner di minerali (⚙️ ferro, 🟡 oro, 💎 diamanti), lucky block, 2 spawner di zombie e due negozi: <b>Crafting</b> (armi, uova ponte, materiale infinito) e <b>Potenziamenti</b> (solo diamanti).<br>
+      <b>Isole:</b> ogni squadra ha sulla propria isola un edificio <b>Negozio</b> (armi, armature, blocchi, TNT, mele, pozioni, uova ponte) e uno di <b>Potenziamenti</b> (solo diamanti, anche trappola e materiale infinito). Tutti partono <b>solo con il coltello</b>.<br><b>Centro:</b> vulcano, spawner di minerali (⚙️ ferro, 🟡 oro, 💎 diamanti), lucky block e 2 spawner di zombie.<br>
       <b>Vulcano e morte:</b> quando erutta la lava uccide all'istante. Se muori (lava, nemici o vuoto) perdi <b>solo l'arma equipaggiata</b>: il resto dell'inventario resta tuo.<br>
       <b>Armi:</b> coltello, stecco fling, pistola, mitragliatrice, Bazooka Lollolacustre.<br>
-      <b>PC:</b> WASD, mouse (mira + clic), 1-5 o barra in basso per l'arma, I inventario, E negozio, R lancia un uovo ponte (serve un 🥚).<br>
+      <b>PC:</b> WASD, mouse (mira + clic), 1-7 o barra in basso per l'arma, I inventario, E negozio, R uovo ponte, F mela, T TNT, V pozione, B blocco.<br>
       <b>Telefono/pieghevole:</b> stick sinistro = muovi, stick destro = mira e spara, pulsanti a destra = uovo ponte, negozio, inventario; tocca la barra in basso per cambiare arma.
     </div>
     <div class="copy">Ideato e firmato da Minecraften.<br>Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio).<br>Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.</div>
@@ -196,24 +198,41 @@ const NODES = [
 ];
 const WEP = {
   knife:   { n: 'Coltello', melee: true, range: 40, dmg: 18, cd: .35, knock: 140, icon: '🔪' },
+  sword_i: { n: 'Spada di ferro', melee: true, range: 46, dmg: 28, cd: .38, knock: 170, icon: '⚔️' },
+  sword_d: { n: 'Spada di diamante', melee: true, range: 50, dmg: 42, cd: .34, knock: 190, icon: '🗡️' },
   stecco:  { n: 'Stecco Fling', melee: true, range: 56, dmg: 5, cd: .7, knock: 1000, icon: '🪄' },
   pistol:  { n: 'Pistola primaria', dmg: 12, cd: .42, spd: 760, range: 560, spread: .03, icon: '🔫' },
   mg:      { n: 'Mitragliatrice', dmg: 6, cd: .09, spd: 860, range: 520, spread: .1, icon: '🔥' },
   bazooka: { n: 'Bazooka Lollolacustre', dmg: 50, cd: 1.5, spd: 440, range: 760, spread: 0, splash: 100, knock: 600, icon: '🚀' }
 };
-const WORDER = ['knife', 'stecco', 'pistol', 'mg', 'bazooka'];
+const WORDER = ['knife', 'sword_i', 'sword_d', 'stecco', 'pistol', 'mg', 'bazooka'];
+const CELL = 30;
+const BLKK = ['lana', 'legno', 'oss'];
+const BLK = { lana: { n: 'Lana', hp: 25, amt: 16, icon: '🟦' }, legno: { n: 'Legno', hp: 80, amt: 16, icon: '🟫' }, oss: { n: 'Ossidiana', hp: 350, amt: 4, icon: '🟪' } };
+const ARMOR_COST = [{ iron: 20 }, { gold: 8 }, { diamond: 5 }];
+// Tutti iniziano solo con il coltello: ogni altra arma si compra al negozio della propria isola.
 const ITEMS = [
-  { k: 'pistol', n: 'Pistola primaria', d: 'Arma a distanza', cost: { iron: 3 } },
-  { k: 'stecco', n: 'Stecco Fling', d: 'Lancia i nemici nel vuoto', cost: { iron: 4 } },
-  { k: 'mg', n: 'Mitragliatrice', d: 'Fuoco rapido', cost: { iron: 8, gold: 4 } },
-  { k: 'bazooka', n: 'Bazooka Lollolacustre', d: 'Esplosione ad area, rade al suolo i nuclei', cost: { iron: 8, gold: 6, diamond: 3 } },
-  { k: 'ponte', n: 'Uova Ponte ×3', d: 'Ogni uovo costruisce un ponte sul vuoto (R / 🥚)', cost: { iron: 3 } },
-  { k: 'infinito', n: 'Materiale Infinito', d: 'Risorse extra continue per tutta la squadra (max 3)', cost: { diamond: 5 } }
+  { k: 'sword_i', cat: 'Armi', n: 'Spada di ferro', d: 'Mischia: danno 28', cost: { iron: 14 } },
+  { k: 'pistol', cat: 'Armi', n: 'Pistola primaria', d: 'Arma a distanza', cost: { iron: 20 } },
+  { k: 'stecco', cat: 'Armi', n: 'Stecco Fling', d: 'Lancia i nemici nel vuoto', cost: { iron: 12, gold: 3 } },
+  { k: 'sword_d', cat: 'Armi', n: 'Spada di diamante', d: 'Mischia: danno 42', cost: { gold: 8, diamond: 3 } },
+  { k: 'mg', cat: 'Armi', n: 'Mitragliatrice', d: 'Fuoco rapido', cost: { iron: 30, gold: 10 } },
+  { k: 'bazooka', cat: 'Armi', n: 'Bazooka Lollolacustre', d: 'Esplosione ad area, rade al suolo i nuclei', cost: { gold: 14, diamond: 6 } },
+  { k: 'armor', cat: 'Armatura', n: 'Armatura', d: '-15% danni a livello (max 3). Resta anche se muori', cost: {} },
+  { k: 'lana', cat: 'Blocchi', n: 'Lana ×16', d: 'Muro debole, nel colore della squadra (B)', cost: { iron: 8 } },
+  { k: 'legno', cat: 'Blocchi', n: 'Legno ×16', d: 'Muro resistente (B)', cost: { gold: 5 } },
+  { k: 'oss', cat: 'Blocchi', n: 'Ossidiana ×4', d: 'Muro quasi indistruttibile (B)', cost: { diamond: 4 } },
+  { k: 'ponte', cat: 'Utilità', n: 'Uova Ponte ×3', d: 'Ogni uovo costruisce un ponte sul vuoto (R)', cost: { iron: 6 } },
+  { k: 'apple', cat: 'Utilità', n: "Mela d'oro", d: 'Cura 60 vita (F)', cost: { gold: 3 } },
+  { k: 'pot', cat: 'Utilità', n: 'Pozione di velocità', d: '+35% velocità per 30 secondi (V)', cost: { gold: 2 } },
+  { k: 'tnt', cat: 'Utilità', n: 'TNT', d: 'Esplode dopo 3 secondi: danneggia nemici, muri e nuclei (T)', cost: { gold: 5 } }
 ];
 const UPG = [
   { k: 'hp', n: 'Salute', d: '+25 vita e +60 al nucleo', base: 2 },
   { k: 'dmg', n: 'Potenza', d: '+20% danno', base: 2 },
-  { k: 'core', n: 'Nucleo', d: '+100 vita al nucleo', base: 3 }
+  { k: 'core', n: 'Nucleo', d: '+100 vita al nucleo', base: 3 },
+  { k: 'trap', n: 'Trappola', d: 'Rallenta e ferisce il primo nemico che entra nella vostra isola', base: 3 },
+  { k: 'infinito', n: 'Materiale Infinito', d: 'Risorse extra continue per tutta la squadra (max 3)', base: 5 }
 ];
 const SPDEF = [
   { dx: -200, dy: 0, type: 'iron', rate: 4.5 },
@@ -225,9 +244,10 @@ const PKCOL = { iron: '#d4d4d4', gold: '#ffd400', diamond: '#4de8ff' };
 const RESN = { iron: 'ferro', gold: 'oro', diamond: 'diamanti' };
 
 let bridges = [], ents = [], teams = [], pk = [], bul = [], mobs = [], parts = [], rings = [], floats = [];
+let blocks = new Map(), tnts = [], cmdQ = [], R3 = null;
 let lucky = [], spawners = [], mobsp = [], shops = [], volc = { state: 'calm', t: 20, R: 0 };
 let msgs = [], human = null, uid = 0, time = 0, running = false, ended = false, paused = true;
-let mode = 1, vw = 800, vh = 600, dpr = 1, scale = 1, wantBridge = false, touchMode = false;
+let mode = 1, vw = 800, vh = 600, dpr = 1, scale = 1, touchMode = false;
 const cam = { x: C, y: C };
 const keys = new Set();
 const mouse = { x: 0, y: 0, down: false, has: false };
@@ -242,9 +262,22 @@ function distSeg(px, py, ax, ay, bx, by) {
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
-function walkable(x, y) {
+const cellKey = (x, y) => Math.floor(x / CELL) + ',' + Math.floor(y / CELL);
+function baseWalkable(x, y) {
   for (const n of NODES) if (Math.hypot(x - n.x, y - n.y) < n.r) return true;
   for (const b of bridges) if (distSeg(x, y, b.ax, b.ay, b.bx, b.by) < b.w / 2) return true;
+  return false;
+}
+function walkable(x, y) {
+  if (baseWalkable(x, y)) return true;
+  if (blocks.size) { const b = blocks.get(cellKey(x, y)); if (b && b.floor) return true; }
+  return false;
+}
+// ostacoli: edifici dei negozi, nuclei, muri di blocchi
+function solidAt(x, y, r) {
+  for (const sh of shops) if (Math.hypot(x - sh.x, y - sh.y) < 30 + r) return true;
+  for (const t of teams) if (t.core.alive && Math.hypot(x - t.core.x, y - t.core.y) < 20 + r) return true;
+  if (blocks.size) for (const o of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const b = blocks.get(cellKey(x + o[0], y + o[1])); if (b && !b.floor) return true; }
   return false;
 }
 function nodeAt(x, y) {
@@ -282,15 +315,20 @@ function route(e, tx, ty) {
 function makeEnt(team, idx, isHuman) {
   return { id: ++uid, team, human: isHuman, name: isHuman ? 'Tu' : TEAMS[team].name + (idx + 1), x: 0, y: 0, r: 14,
     hp: 100, maxHp: 100, alive: false, respawnT: 0, ang: 0, vx: 0, vy: 0, fall: 0, guns: { knife: true }, wep: 'knife',
-    res: { iron: 0, gold: 0, diamond: 0 }, ponte: 0, dmgMul: 1, cd: 0, up: { hp: 0, dmg: 0, core: 0 }, think: Math.random() * .3,
+    res: { iron: 0, gold: 0, diamond: 0 }, ponte: 0, apples: 0, tnt: 0, pots: 0, armor: 0, blk: { lana: 0, legno: 0, oss: 0 }, blkSel: 'lana',
+    speedT: 0, slowT: 0, acd: 0, cmds: [], stk: 0,
+    dmgMul: 1, cd: 0, up: { hp: 0, dmg: 0, core: 0 }, think: Math.random() * .3,
     goal: null, hitT: 0, kills: 0, inv: 0, i1: 4, i2: 10, i3: 24, lastBy: null, lastT: -99, bcd: 0 };
 }
 function spawnEnt(e, keep) {
   const n = NODES[teams[e.team].node], a = rnd(0, TAU), r = rnd(70, 130);
   e.x = n.x + Math.cos(a) * r; e.y = n.y + Math.sin(a) * r;
   e.hp = e.maxHp; e.alive = true; e.vx = e.vy = 0; e.fall = 0;
-  if (!keep) { e.guns = { knife: true }; e.wep = 'knife'; e.res = { iron: 0, gold: 0, diamond: 0 }; e.ponte = 0; }
-  else if (!e.guns[e.wep]) e.wep = bestWep(e); // rinasci con il resto dell'inventario
+  if (!keep) {
+    e.guns = { knife: true }; e.wep = 'knife'; e.res = { iron: 0, gold: 0, diamond: 0 };
+    e.ponte = 0; e.apples = 0; e.tnt = 0; e.pots = 0; e.armor = 0; e.blk = { lana: 0, legno: 0, oss: 0 };
+  } else if (!e.guns[e.wep]) e.wep = bestWep(e); // rinasci con il resto dell'inventario
+  e.speedT = 0; e.slowT = 0;
   e.cd = .5; e.respawnT = 0; e.goal = null; e.inv = 2;
 }
 function newGame(size, players) {
@@ -298,8 +336,8 @@ function newGame(size, players) {
   size = Math.max(size, players.length);
   bridges = [];
   for (let i = 1; i < 5; i++) bridges.push({ ax: NODES[i].x, ay: NODES[i].y, bx: C, by: C, w: 90 });
-  uid = 0; time = 0; ents = []; pk = []; bul = []; mobs = []; parts = []; rings = []; floats = []; msgs = [];
-  teams = TEAMS.map((t, i) => ({ id: i, col: t.col, name: t.name, node: i + 1, gen: 0,
+  uid = 0; time = 0; blocks = new Map(); tnts = []; cmdQ = []; ents = []; pk = []; bul = []; mobs = []; parts = []; rings = []; floats = []; msgs = [];
+  teams = TEAMS.map((t, i) => ({ id: i, col: t.col, name: t.name, node: i + 1, gen: 0, trap: false,
     core: { x: NODES[i + 1].x, y: NODES[i + 1].y, hp: 300, max: 300, alive: true } }));
   human = null;
   for (let t = 0; t < 4; t++) for (let i = 0; i < size; i++) {
@@ -314,7 +352,15 @@ function newGame(size, players) {
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; lucky.push({ x: C + Math.cos(a) * 310, y: C + Math.sin(a) * 310, alive: true, t: 0 }); }
   spawners = SPDEF.map(s => ({ x: C + s.dx, y: C + s.dy, type: s.type, rate: s.rate, t: rnd(0, s.rate) }));
   mobsp = [{ x: C - 260, y: C - 150, t: 6 }, { x: C + 260, y: C + 150, t: 9 }];
-  shops = [{ x: C - 260, y: C + 150, kind: 'upg' }, { x: C + 260, y: C - 150, kind: 'items' }];
+  // i negozi sono edifici sulle isole delle squadre (uno di oggetti e uno di potenziamenti per squadra)
+  shops = [];
+  for (let i = 1; i <= 4; i++) {
+    const n = NODES[i], dx = C - n.x, dy = C - n.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, px = -uy, py = ux;
+    for (const [kind, sgn] of [['items', 1], ['upg', -1]]) {
+      const x = n.x + ux * 150 + px * 100 * sgn, y = n.y + uy * 150 + py * 100 * sgn;
+      shops.push({ x, y, kind, team: i - 1, face: Math.atan2(n.y - y, n.x - x) });
+    }
+  }
   volc = { state: 'calm', t: rnd(18, 24), R: 0 };
   cam.x = human.x; cam.y = human.y; running = true; ended = false; paused = false;
   closeShop(); closeInv(); addMsg('Partita iniziata! Proteggi il tuo nucleo.');
@@ -331,7 +377,7 @@ function fx(x, y, col, n, spd) { if (net.host && net.ev.length < 40) net.ev.push
 /* ---------- combattimento ---------- */
 function hurt(e, dmg, by, kx, ky) {
   if (!e.alive || e.inv > 0) return;
-  e.hp -= dmg; e.hitT = .15; e.vx += kx; e.vy += ky;
+  e.hp -= dmg * (1 - .15 * (e.armor || 0)); e.hitT = .15; e.vx += kx; e.vy += ky;
   if (by) { e.lastBy = by; e.lastT = time; }
   if (e.hp <= 0) kill(e, 'combat', by);
 }
@@ -393,6 +439,7 @@ function fire(e) {
     for (const o of ents) if (o !== e && o.alive && o.team !== e.team && cone(o.x, o.y, o.r)) hurt(o, w.dmg * mul, e, ca * w.knock, sa * w.knock);
     for (const m of mobs) if (m.alive && cone(m.x, m.y, 12)) hurtMob(m, w.dmg * mul, ca * w.knock, sa * w.knock, e);
     for (const t of teams) if (t.id !== e.team && t.core.alive && cone(t.core.x, t.core.y, 26)) hurtCore(t, w.dmg * mul * (e.wep === 'stecco' ? 2 : 1), e);
+    if (blocks.size) for (const dd of [24, w.range]) { const b = blocks.get(cellKey(e.x + ca * dd, e.y + sa * dd)); if (b && !b.floor) { hitBlock(b, w.dmg * mul); break; } }
     parts.push({ x: e.x + ca * 30, y: e.y + sa * 30, vx: ca * 60, vy: sa * 60, life: .15, max: .15, col: '#fff', s: 6 });
   } else {
     const a = e.ang + rnd(-1, 1) * w.spread;
@@ -409,61 +456,81 @@ function explode(b) {
   }
   for (const m of mobs) if (m.alive) { const d = Math.hypot(m.x - b.x, m.y - b.y); if (d < R) hurtMob(m, b.dmg, (m.x - b.x) / (d || 1) * 300, (m.y - b.y) / (d || 1) * 300, b.owner); }
   for (const t of teams) if (t.id !== b.team && t.core.alive && Math.hypot(t.core.x - b.x, t.core.y - b.y) < R + 26) hurtCore(t, b.dmg * 1.5, b.owner);
+  blastBlocks(b.x, b.y, R, 160);
 }
 
 /* ---------- negozio ---------- */
 function cost(e, kind, key) {
-  if (kind === 'upg') return { diamond: UPG.find(u => u.k === key).base + e.up[key] };
-  if (key === 'infinito') return { diamond: 5 + 3 * teams[e.team].gen };
+  if (kind === 'upg') {
+    if (key === 'infinito') return { diamond: 5 + 3 * teams[e.team].gen };
+    if (key === 'trap') return { diamond: 3 };
+    return { diamond: UPG.find(u => u.k === key).base + e.up[key] };
+  }
+  if (key === 'armor') return ARMOR_COST[Math.min(e.armor, 2)];
   return ITEMS.find(i => i.k === key).cost;
 }
 function canPay(e, c) { for (const k in c) if (e.res[k] < c[k]) return false; return true; }
+function buyable(e, kind, key) {
+  const t = teams[e.team];
+  if (kind === 'items') { if (WEP[key] && e.guns[key]) return false; if (key === 'armor' && e.armor >= 3) return false; return true; }
+  if (key === 'infinito') return t.gen < 3;
+  if (key === 'trap') return !t.trap;
+  return true;
+}
 function buy(e, kind, key) {
+  if (!buyable(e, kind, key)) return false;
   const c = cost(e, kind, key);
   if (!canPay(e, c)) return false;
-  if (kind === 'items') {
-    if (WEP[key] && e.guns[key]) return false;
-    if (key === 'infinito' && teams[e.team].gen >= 3) return false;
-  }
   for (const k in c) e.res[k] -= c[k];
   const t = teams[e.team];
   if (kind === 'items') {
     if (WEP[key]) { e.guns[key] = true; if (e.human) e.wep = key; }
+    else if (key === 'armor') e.armor++;
+    else if (BLK[key]) { e.blk[key] += BLK[key].amt; if (e.human) e.blkSel = key; }
     else if (key === 'ponte') e.ponte += 3;
-    else if (key === 'infinito') { t.gen++; addMsg('♾️ ' + t.name + ' ha il Materiale Infinito (liv. ' + t.gen + ')'); }
+    else if (key === 'apple') e.apples++;
+    else if (key === 'pot') e.pots++;
+    else if (key === 'tnt') e.tnt++;
   } else {
     if (key === 'hp') { e.maxHp += 25; e.hp += 25; t.core.max += 60; t.core.hp += 60; }
     else if (key === 'dmg') e.dmgMul += .2;
     else if (key === 'core') { t.core.max += 100; t.core.hp += 100; }
-    e.up[key]++;
+    else if (key === 'trap') { t.trap = true; addMsg('🪤 ' + t.name + ' ha armato una trappola'); }
+    else if (key === 'infinito') { t.gen++; addMsg('♾️ ' + t.name + ' ha il Materiale Infinito (liv. ' + t.gen + ')'); }
+    if (e.up[key] !== undefined) e.up[key]++;
   }
   return true;
 }
-function nearShop(e) { for (const s of shops) if (Math.hypot(s.x - e.x, s.y - e.y) < 110) return s; return null; }
+// si usa solo il negozio della propria isola
+function nearShop(e) { for (const sh of shops) if (sh.team === e.team && Math.hypot(sh.x - e.x, sh.y - e.y) < 95) return sh; return null; }
 let shopSig = '', shopOpen = false;
 function closeShop() { shopOpen = false; $('#shop').style.display = 'none'; shopSig = ''; }
 function openShop() { if (human && human.alive && nearShop(human)) { shopOpen = true; $('#shop').style.display = 'block'; shopSig = ''; renderShop(); } }
-function costTxt(c) { return Object.keys(c).map(k => c[k] + ' ' + RESN[k]).join(' + '); }
+function costTxt(c) { const k = Object.keys(c); return k.length ? k.map(x => c[x] + ' ' + RESN[x]).join(' + ') : '—'; }
 function renderShop() {
-  const e = human, s = nearShop(e);
-  if (!s || !e.alive) { closeShop(); return; }
-  const sig = s.kind + JSON.stringify([e.res, e.guns, e.up, e.ponte, teams[e.team].gen]);
+  const e = human, sh = nearShop(e);
+  if (!sh || !e.alive) { closeShop(); return; }
+  const t = teams[e.team];
+  const sig = sh.kind + JSON.stringify([e.res, e.guns, e.up, e.armor, t.gen, t.trap, e.ponte, e.apples, e.pots, e.tnt, e.blk]);
   if (sig === shopSig) return;
   shopSig = sig;
-  $('#shopTitle').textContent = s.kind === 'items' ? '🛠️ Crafting' : '⬆️ Potenziamenti (diamanti)';
+  $('#shopTitle').textContent = sh.kind === 'items' ? '🛠️ Negozio della squadra' : '⬆️ Potenziamenti (diamanti)';
   const body = $('#shopBody'); body.innerHTML = '';
-  const list = s.kind === 'items' ? ITEMS : UPG;
+  const list = sh.kind === 'items' ? ITEMS : UPG;
+  let cat = '';
   for (const it of list) {
-    const c = cost(e, s.kind, it.k);
-    let blocked = false, extra = '';
-    if (s.kind === 'items' && WEP[it.k] && e.guns[it.k]) { blocked = true; extra = ' (posseduto)'; }
-    if (it.k === 'infinito' && teams[e.team].gen >= 3) { blocked = true; extra = ' (max)'; }
-    const ok = !blocked && canPay(e, c);
+    if (it.cat && it.cat !== cat) { cat = it.cat; const h = document.createElement('div'); h.className = 'shcat'; h.textContent = cat; body.appendChild(h); }
+    const c = cost(e, sh.kind, it.k), can = buyable(e, sh.kind, it.k);
+    const extra = can ? '' : (sh.kind === 'items' ? (it.k === 'armor' ? ' (max)' : ' (posseduto)') : (it.k === 'trap' ? ' (armata)' : ' (max)'));
+    const ok = can && canPay(e, c);
     const b = document.createElement('button');
     b.className = 'it ' + (ok ? 'ok' : 'no');
-    const lv = s.kind === 'upg' ? ' · liv. ' + e.up[it.k] : '';
+    let lv = '';
+    if (sh.kind === 'upg' && e.up[it.k] !== undefined) lv = ' · liv. ' + e.up[it.k];
+    if (it.k === 'armor') lv = ' · liv. ' + e.armor + '/3';
+    if (it.k === 'infinito') lv = ' · liv. ' + t.gen + '/3';
     b.innerHTML = '<span>' + it.n + extra + '<small>' + it.d + lv + '</small></span><span class="p">' + costTxt(c) + '</span>';
-    b.addEventListener('click', () => doBuy(s.kind, it.k));
+    b.addEventListener('click', () => doBuy(sh.kind, it.k));
     body.appendChild(b);
   }
 }
@@ -471,19 +538,93 @@ function renderShop() {
 /* ---------- movimento ---------- */
 function walk(e, vx, vy, dt) {
   const nx = e.x + vx * dt, ny = e.y + vy * dt;
-  if (!walkable(e.x, e.y) || walkable(nx, ny)) { e.x = nx; e.y = ny; }
-  else if (walkable(nx, e.y)) e.x = nx;
-  else if (walkable(e.x, ny)) e.y = ny;
+  const canStep = (x, y) => walkable(x, y) && !solidAt(x, y, 12);
+  if (!walkable(e.x, e.y) || solidAt(e.x, e.y, 12) || canStep(nx, ny)) { e.x = nx; e.y = ny; }
+  else if (canStep(nx, e.y)) e.x = nx;
+  else if (canStep(e.x, ny)) e.y = ny;
 }
+function fl(e, text) { if (e.human) addFloat(e.x, e.y - 20, text, e); }
+function spdMul(e) { return (e.speedT > 0 ? 1.35 : 1) * (e.slowT > 0 ? .55 : 1); }
 function placeBridge(e) {
   if (e.bcd > 0) return;
-  if (e.ponte <= 0) { e.bcd = .6; if (e.human) addFloat(e.x, e.y - 20, '🥚 Serve un Uovo Ponte (Crafting)', e); return; }
+  if (e.ponte <= 0) { e.bcd = .6; fl(e, '🥚 Serve un Uovo Ponte (negozio)'); return; }
   if (bridges.length >= 90) return;
   e.ponte--; e.bcd = .25;
   bridges.push({ ax: e.x, ay: e.y, bx: e.x + Math.cos(e.ang) * 130, by: e.y + Math.sin(e.ang) * 130, w: 64, built: true });
   addFloat(e.x, e.y - 20, '🥚→🌉', e);
 }
-function bestWep(e) { for (const k of ['bazooka', 'mg', 'pistol', 'knife']) if (e.guns[k]) return k; return 'knife'; }
+function useApple(e) {
+  if (e.apples <= 0 || e.acd > 0 || e.hp >= e.maxHp) return;
+  e.apples--; e.acd = .6; e.hp = Math.min(e.maxHp, e.hp + 60); fx(e.x, e.y, '#ffd84d', 8, 90); fl(e, '🍎 +60 vita');
+}
+function usePot(e) {
+  if (e.pots <= 0 || e.acd > 0) return;
+  e.pots--; e.acd = .6; e.speedT = 30; fx(e.x, e.y, '#7dd3ff', 10, 100); fl(e, '🧪 Velocità!');
+}
+function placeTnt(e) {
+  if (e.tnt <= 0 || e.acd > 0 || tnts.length > 24) return;
+  e.tnt--; e.acd = .5;
+  tnts.push({ x: e.x + Math.cos(e.ang) * 22, y: e.y + Math.sin(e.ang) * 22, t: 3, team: e.team, owner: e });
+}
+function placeBlock(e) {
+  if (e.bcd > 0) return;
+  const type = e.blkSel;
+  if (!BLK[type] || e.blk[type] <= 0) { e.bcd = .5; fl(e, '🧱 Nessun blocco (compralo al negozio)'); return; }
+  const cx = e.x + Math.cos(e.ang) * 36, cy = e.y + Math.sin(e.ang) * 36;
+  const gx = Math.floor(cx / CELL), gy = Math.floor(cy / CELL), key = gx + ',' + gy;
+  if (blocks.has(key) || blocks.size >= 420) return;
+  const px = gx * CELL + CELL / 2, py = gy * CELL + CELL / 2;
+  for (const o of ents) if (o.alive && Math.hypot(o.x - px, o.y - py) < 26) return;
+  for (const sh of shops) if (Math.hypot(sh.x - px, sh.y - py) < 56) return;
+  for (const t of teams) if (Math.hypot(t.core.x - px, t.core.y - py) < 46) return;
+  let floor = false;
+  if (!baseWalkable(px, py)) { // sul vuoto serve un appoggio vicino: il blocco diventa un pavimento
+    if (!(walkable(px + CELL, py) || walkable(px - CELL, py) || walkable(px, py + CELL) || walkable(px, py - CELL))) { e.bcd = .4; fl(e, 'Serve un appoggio'); return; }
+    floor = true;
+  }
+  e.blk[type]--; e.bcd = .12;
+  blocks.set(key, { gx, gy, type, floor, hp: BLK[type].hp, team: e.team });
+}
+function hitBlock(b, dmg) {
+  b.hp -= dmg;
+  if (b.hp <= 0) {
+    blocks.delete(b.gx + ',' + b.gy);
+    fx(b.gx * CELL + CELL / 2, b.gy * CELL + CELL / 2, b.type === 'lana' ? TEAMS[b.team].col : b.type === 'legno' ? '#b9884a' : '#6a3fb0', 8, 120);
+  }
+}
+function blastBlocks(x, y, R, dmg) {
+  for (const b of Array.from(blocks.values())) {
+    const px = b.gx * CELL + CELL / 2, py = b.gy * CELL + CELL / 2, d = Math.hypot(px - x, py - y);
+    if (d > R) continue;
+    if (b.floor) { b.hp = 0; hitBlock(b, 1); } else hitBlock(b, dmg * (1 - d / R * .5));
+  }
+}
+function explodeTnt(t) {
+  const R = 130;
+  addRing(t.x, t.y, R, .4); fx(t.x, t.y, '#ff5a2a', 26, 280);
+  for (const o of ents) if (o.alive && o.team !== t.team) {
+    const d = Math.hypot(o.x - t.x, o.y - t.y);
+    if (d < R + o.r) hurt(o, 75 * (1 - d / (R + o.r) * .6), t.owner, (o.x - t.x) / (d || 1) * 520, (o.y - t.y) / (d || 1) * 520);
+  }
+  for (const m of mobs) if (m.alive) { const d = Math.hypot(m.x - t.x, m.y - t.y); if (d < R) hurtMob(m, 60, (m.x - t.x) / (d || 1) * 300, (m.y - t.y) / (d || 1) * 300, t.owner); }
+  for (const tm of teams) if (tm.id !== t.team && tm.core.alive && Math.hypot(tm.core.x - t.x, tm.core.y - t.y) < R + 26) hurtCore(tm, 110, t.owner);
+  blastBlocks(t.x, t.y, R, 200);
+}
+function useItem(e, name) {
+  if (!e.alive) return;
+  if (name === 'egg') placeBridge(e);
+  else if (name === 'apple') useApple(e);
+  else if (name === 'tnt') placeTnt(e);
+  else if (name === 'pot') usePot(e);
+  else if (name === 'blk') placeBlock(e);
+  else if (name.indexOf('sel:') === 0 && BLK[name.slice(4)]) e.blkSel = name.slice(4);
+}
+function doUse(name) {
+  if (!human || !human.alive) return;
+  if (name.indexOf('sel:') === 0) { if (!BLK[name.slice(4)]) return; human.blkSel = name.slice(4); net.myBlkT = performance.now(); }
+  if (net.client) { if (cmdQ.length < 12) cmdQ.push(name); } else useItem(human, name);
+}
+function bestWep(e) { for (const k of ['bazooka', 'mg', 'pistol', 'sword_d', 'sword_i', 'knife']) if (e.guns[k]) return k; return 'knife'; }
 function cycleWep(e, dir) {
   const own = WORDER.filter(k => e.guns[k]); if (!own.length) return;
   let i = own.indexOf(e.wep); i = (i + dir + own.length) % own.length; e.wep = own[i]; if (net.client && e === human) { net.ws++; net.myWepT = performance.now(); }
@@ -513,28 +654,27 @@ function readInput(e) {
       if (best) ang = Math.atan2(best.y - e.y, best.x - e.x);
     }
   } else if (mouse.has && !touchMode) {
-    ang = Math.atan2(mouse.y - vh / 2, mouse.x - vw / 2);
+    { const g = R3 ? R3.screenToGround(mouse.x, mouse.y) : null; ang = g ? Math.atan2(g.y - e.y, g.x - e.x) : Math.atan2(mouse.y - vh / 2, mouse.x - vw / 2); }
     firing = mouse.down || keys.has('Space');
   } else if (m > .1) ang = Math.atan2(my, mx);
   return { mx, my, ang, fire: firing };
 }
 function humanControl(e, dt) {
-  const i = readInput(e);
-  walk(e, i.mx * 150, i.my * 150, dt);
+  const i = readInput(e), k = spdMul(e);
+  walk(e, i.mx * 150 * k, i.my * 150 * k, dt);
   e.ang = i.ang;
   if (i.fire) fire(e);
-  if (wantBridge) { placeBridge(e); wantBridge = false; }
 }
 function remoteControl(e, dt) {
   const i = e.inp;
   if (time - e.lastInp > 6) { e.human = false; e.name += '🤖'; addMsg('🤖 ' + e.name + ': un bot prende il posto del giocatore'); return; }
+  while (e.cmds.length) useItem(e, e.cmds.shift());
   if (!i) return;
-  const m = Math.hypot(i.mx, i.my), k = m > 1 ? 1 / m : 1;
+  const m = Math.hypot(i.mx, i.my), k = (m > 1 ? 1 / m : 1) * spdMul(e);
   walk(e, i.mx * k * 150, i.my * k * 150, dt);
   e.ang = i.a;
   if (i.ws !== e.lastWs) { e.lastWs = i.ws; if (e.guns[i.w]) e.wep = i.w; }
   if (i.f) fire(e);
-  if (e.bridgeReq) { e.bridgeReq = false; placeBridge(e); }
 }
 
 /* ---------- intelligenza dei bot ---------- */
@@ -547,16 +687,34 @@ function aiGo(e, tx, ty, dt, spd) {
     const nx = e.x + dx * spd * dt, ny = e.y + dy * spd * dt;
     if (Math.hypot(nx - C, ny - C) < 195 && Math.hypot(e.x - C, e.y - C) >= 195) return;
   }
+  const ox = e.x, oy = e.y;
   walk(e, dx * spd, dy * spd, dt);
+  if (Math.hypot(e.x - ox, e.y - oy) < spd * dt * .25) { // bloccato da un muro: lo rompe
+    e.stk += dt;
+    if (e.stk > .6 && blocks.size) { const b = blocks.get(cellKey(e.x + dx * 34, e.y + dy * 34)); if (b && !b.floor) { e.ang = Math.atan2(dy, dx); fire(e); } }
+  } else e.stk = 0;
 }
 function wantBuy(e) {
-  const order = [];
+  const t = teams[e.team], order = [];
+  if (e.armor < 1) order.push(['items', 'armor']);
+  if (!e.guns.pistol && !e.guns.sword_i) order.push(['items', 'sword_i']);
   if (!e.guns.pistol) order.push(['items', 'pistol']);
+  if (e.hp < e.maxHp * .6 && e.apples < 1) order.push(['items', 'apple']);
   if (!e.guns.mg) order.push(['items', 'mg']);
+  if (e.armor < 2) order.push(['items', 'armor']);
+  if (!e.guns.sword_d) order.push(['items', 'sword_d']);
   if (!e.guns.bazooka) order.push(['items', 'bazooka']);
-  order.push(['upg', 'dmg'], ['upg', 'hp'], ['upg', 'core']);
-  if (teams[e.team].gen < 2) order.push(['items', 'infinito']);
-  for (const [kind, key] of order) if (canPay(e, cost(e, kind, key))) return { kind, key, shop: shops.find(s => s.kind === kind) };
+  order.push(['upg', 'dmg'], ['upg', 'hp']);
+  if (e.armor < 3) order.push(['items', 'armor']);
+  order.push(['upg', 'core']);
+  if (!t.trap) order.push(['upg', 'trap']);
+  if (t.gen < 2) order.push(['upg', 'infinito']);
+  if (e.tnt < 2) order.push(['items', 'tnt']);
+  for (const [kind, key] of order) {
+    if (!buyable(e, kind, key) || !canPay(e, cost(e, kind, key))) continue;
+    const sh = shops.find(x => x.kind === kind && x.team === e.team);
+    if (sh) return { kind, key, shop: sh };
+  }
   return null;
 }
 function decide(e) {
@@ -594,7 +752,8 @@ function ai(e, dt) {
   e.think -= dt;
   if (e.think <= 0) { e.think = .2 + Math.random() * .15; decide(e); }
   const g = e.goal; if (!g) return;
-  const spd = 125, w = WEP[e.wep];
+  if (e.apples > 0 && e.hp < e.maxHp * .4) useApple(e);
+  const spd = 125 * spdMul(e), w = WEP[e.wep];
   if (g.t === 'fight') {
     const o = g.o;
     if (!o.alive) { e.think = 0; return; }
@@ -609,6 +768,7 @@ function ai(e, dt) {
     const dx = g.x - e.x, dy = g.y - e.y, d = Math.hypot(dx, dy);
     const stand = w.melee ? 30 : (e.wep === 'bazooka' ? 260 : 200);
     if (d > stand) aiGo(e, g.x, g.y, dt, spd);
+    if (d < 150 && e.tnt > 0) placeTnt(e);
     if (d < (w.melee ? w.range + 26 : w.range * .9)) { e.ang = Math.atan2(dy, dx); fire(e); }
   } else if (g.t === 'shop') {
     if (Math.hypot(g.x - e.x, g.y - e.y) < 70) { buy(e, g.want.kind, g.want.key); e.wep = bestWep(e); e.think = 0; }
@@ -626,14 +786,11 @@ function openLucky(e) {
   else if (r < .6) give('gold', 2 + Math.floor(Math.random() * 3));
   else if (r < .72) give('diamond', 1 + Math.floor(Math.random() * 2));
   else if (r < .82) { e.hp = e.maxHp; txt = '❤️ Cura completa'; }
-  else {
-    const k = r < .9 ? 'pistol' : r < .96 ? 'mg' : 'bazooka';
-    if (e.guns[k]) give('gold', 3);
-    else { e.guns[k] = true; if (e.human || k === 'bazooka') e.wep = bestWepFor(e, k); txt = WEP[k].icon + ' ' + WEP[k].n; }
-  }
+  else if (r < .9) { e.apples++; txt = "🍎 Mela d'oro"; }
+  else if (r < .96) { e.ponte += 2; txt = '🥚 +2 uova ponte'; }
+  else { e.blk.legno += 8; txt = '🟫 +8 legno'; }
   addFloat(e.x, e.y - 24, txt, e);
 }
-function bestWepFor(e, k) { return e.human ? k : bestWep(e); }
 
 function update(dt) {
   time += dt;
@@ -669,7 +826,7 @@ function update(dt) {
       }
       continue;
     }
-    e.cd -= dt; e.bcd -= dt; if (e.hitT > 0) e.hitT -= dt; if (e.inv > 0) e.inv -= dt;
+    e.cd -= dt; e.bcd -= dt; e.acd -= dt; if (e.hitT > 0) e.hitT -= dt; if (e.inv > 0) e.inv -= dt; if (e.speedT > 0) e.speedT -= dt; if (e.slowT > 0) e.slowT -= dt;
     if (e.human) { if (e.remote) remoteControl(e, dt); else humanControl(e, dt); } else ai(e, dt);
     e.x += e.vx * dt; e.y += e.vy * dt;
     const f = Math.exp(-6 * dt); e.vx *= f; e.vy *= f;
@@ -697,6 +854,17 @@ function update(dt) {
       }
     }
     for (const L of lucky) if (L.alive && Math.hypot(L.x - e.x, L.y - e.y) < e.r + 18) { L.alive = false; L.t = 25; fx(L.x, L.y, '#ffd84d', 10, 160); openLucky(e); }
+  }
+  // TNT accese
+  for (let i = tnts.length - 1; i >= 0; i--) { const t = tnts[i]; t.t -= dt; if (t.t <= 0) { tnts.splice(i, 1); explodeTnt(t); } }
+  // trappole: il primo nemico che entra nell'isola viene rallentato e ferito
+  for (const tm of teams) if (tm.trap) {
+    const n = NODES[tm.node];
+    for (const o of ents) if (o.alive && o.team !== tm.id && Math.hypot(o.x - n.x, o.y - n.y) < n.r - 20) {
+      tm.trap = false; o.slowT = 6; hurt(o, 15, null, 0, 0);
+      addMsg('🪤 ' + o.name + ' è caduto nella trappola della squadra ' + tm.name + '!');
+      break;
+    }
   }
   // collisioni morbide
   for (let i = 0; i < ents.length; i++) {
@@ -732,7 +900,9 @@ function update(dt) {
   for (let i = bul.length - 1; i >= 0; i--) {
     const b = bul[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     let hit = false;
-    for (const o of ents) if (o.alive && o.team !== b.team && Math.hypot(o.x - b.x, o.y - b.y) < o.r + 4) { hit = true; if (b.k !== 'bazooka') hurt(o, b.dmg, b.owner, b.vx * .08, b.vy * .08); break; }
+    const wb = blocks.size ? blocks.get(cellKey(b.x, b.y)) : null;
+    if (wb && !wb.floor) { hit = true; if (b.k !== 'bazooka') hitBlock(wb, b.dmg); }
+    if (!hit) for (const o of ents) if (o.alive && o.team !== b.team && Math.hypot(o.x - b.x, o.y - b.y) < o.r + 4) { hit = true; if (b.k !== 'bazooka') hurt(o, b.dmg, b.owner, b.vx * .08, b.vy * .08); break; }
     if (!hit) for (const m of mobs) if (m.alive && Math.hypot(m.x - b.x, m.y - b.y) < 14) { hit = true; if (b.k !== 'bazooka') hurtMob(m, b.dmg, b.vx * .06, b.vy * .06, b.owner); break; }
     if (!hit) for (const t of teams) if (t.id !== b.team && t.core.alive && Math.hypot(t.core.x - b.x, t.core.y - b.y) < 28) { hit = true; if (b.k !== 'bazooka') hurtCore(t, b.dmg, b.owner); break; }
     if (hit || b.life <= 0) { if (b.k === 'bazooka') explode(b); bul.splice(i, 1); }
@@ -803,6 +973,9 @@ function draw() {
   ctx.translate(vw / 2 + (Math.random() - .5) * sh, vh / 2 + (Math.random() - .5) * sh); ctx.scale(scale, scale); ctx.translate(-cam.x, -cam.y);
 
   for (const b of bridges) drawBridge(b);
+  for (const b of blocks.values()) { ctx.globalAlpha = b.floor ? .7 : 1; ctx.fillStyle = b.type === 'lana' ? TEAMS[b.team].col : b.type === 'legno' ? '#b9884a' : '#4a2a7a'; ctx.fillRect(b.gx * CELL, b.gy * CELL, CELL, CELL); }
+  ctx.globalAlpha = 1;
+  for (const t of tnts) { ctx.fillStyle = Math.floor(t.t * 4) % 2 ? '#fff' : '#d33'; ctx.fillRect(t.x - 9, t.y - 9, 18, 18); }
   drawIsland(NODES[0], '#5ab03c');
   for (let i = 1; i < 5; i++) drawIsland(NODES[i], TEAMS[i - 1].col);
 
@@ -891,7 +1064,7 @@ function updateHud(dt) {
   hudT -= dt; if (hudT > 0) return; hudT = .12;
   const e = human, w = WEP[e.wep];
   $('#stats').innerHTML = '❤️ ' + Math.max(0, Math.ceil(e.hp)) + '/' + e.maxHp + ' &nbsp; ' + w.icon + ' ' + w.n +
-    '<br>⚙️ ' + e.res.iron + ' &nbsp; 🟡 ' + e.res.gold + ' &nbsp; 💎 ' + e.res.diamond + ' &nbsp; 🥚 ' + e.ponte + ' &nbsp; ⚔️ ' + e.kills;
+    '<br>⚙️ ' + e.res.iron + ' &nbsp; 🟡 ' + e.res.gold + ' &nbsp; 💎 ' + e.res.diamond + ' &nbsp; 🥚 ' + e.ponte + ' &nbsp; 🛡 ' + e.armor + ' &nbsp; ⚔️ ' + e.kills;
   $('#cores').innerHTML = teams.map(t => {
     const n = ents.filter(x => x.team === t.id && (x.alive || x.respawnT > 0)).length;
     return '<div class="core" style="border-color:' + t.col + '"><b style="color:' + t.col + '">' + t.name + '</b> ' + (t.core.alive ? '💠 ' + Math.ceil(t.core.hp) : '💀') + ' <small>👤' + n + '</small></div>';
@@ -955,7 +1128,11 @@ window.addEventListener('keydown', e => {
   if (paused || !human) return;
   if (e.code === 'KeyE') { shopOpen ? closeShop() : openShop(); }
   else if (e.code === 'KeyQ') cycleWep(human, 1);
-  else if (e.code === 'KeyR') wantBridge = true;
+  else if (e.code === 'KeyR') doUse('egg');
+  else if (e.code === 'KeyF') doUse('apple');
+  else if (e.code === 'KeyT') doUse('tnt');
+  else if (e.code === 'KeyV') doUse('pot');
+  else if (e.code === 'KeyB') doUse('blk');
   else if (e.code === 'KeyI') toggleInv();
   else if (e.code.startsWith('Digit')) equip(WORDER[+e.code.slice(5) - 1]);
   else if (e.code === 'Escape') showMenu();
@@ -963,7 +1140,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => keys.delete(e.code));
 const tap = (id, fn) => { const el = $(id); el.addEventListener('click', ev => { ev.preventDefault(); fn(); }); };
 tap('#bInv', () => toggleInv());
-tap('#bBridge', () => { wantBridge = true; });
+tap('#bBridge', () => doUse('egg'));
 tap('#bShop', () => { shopOpen ? closeShop() : openShop(); });
 tap('#shopX', closeShop);
 tap('#bMenu', showMenu);
@@ -985,20 +1162,25 @@ function equip(k) {
   human.wep = k;
   if (net.client) { net.ws++; net.myWepT = performance.now(); }
 }
-const HB = WORDER.map((k, i) => ({ k, key: String(i + 1) })).concat([{ k: 'egg', key: 'R' }]);
 let hbSig = '', invOpen = false, invSig = '';
 function renderHotbar() {
   const e = human; if (!e) return;
-  const sig = e.wep + '|' + WORDER.map(k => (e.guns[k] ? 1 : 0)).join('') + '|' + e.ponte;
+  const owned = WORDER.filter(k => e.guns[k]);
+  const sig = [e.wep, owned.join(), e.ponte, e.apples, e.tnt, e.pots, BLKK.map(k => e.blk[k]).join(), e.blkSel].join('|');
   if (sig === hbSig) return; hbSig = sig;
-  $('#hotbar').innerHTML = HB.map(sl => {
-    if (sl.k === 'egg') return '<button class="slot' + (e.ponte > 0 ? ' own' : '') + '" data-k="egg" title="Uova Ponte (R)" aria-label="Uova ponte"><span class="sk">R</span>🥚<span class="sc">' + e.ponte + '</span></button>';
-    return '<button class="slot' + (e.guns[sl.k] ? ' own' : '') + (e.wep === sl.k ? ' sel' : '') + '" data-k="' + sl.k + '" title="' + WEP[sl.k].n + '" aria-label="' + WEP[sl.k].n + '"><span class="sk">' + sl.key + '</span>' + WEP[sl.k].icon + '</button>';
-  }).join('');
+  let h = '';
+  for (const k of owned) h += '<button class="slot own' + (e.wep === k ? ' sel' : '') + '" data-k="' + k + '" title="' + WEP[k].n + '" aria-label="' + WEP[k].n + '"><span class="sk">' + (WORDER.indexOf(k) + 1) + '</span>' + WEP[k].icon + '</button>';
+  const util = (k, ic, n, key, ttl, always) => (n > 0 || always) ? '<button class="slot' + (n > 0 ? ' own' : '') + '" data-k="' + k + '" title="' + ttl + '" aria-label="' + ttl + '"><span class="sk">' + key + '</span>' + ic + '<span class="sc">' + n + '</span></button>' : '';
+  h += util('egg', '🥚', e.ponte, 'R', 'Uova ponte (R)', true) + util('apple', '🍎', e.apples, 'F', "Mela d'oro (F)") + util('tnt', '🧨', e.tnt, 'T', 'TNT (T)') + util('pot', '🧪', e.pots, 'V', 'Pozione di velocità (V)');
+  for (const k of BLKK) if (e.blk[k] > 0) h += '<button class="slot own' + (e.blkSel === k ? ' sel' : '') + '" data-k="blk:' + k + '" title="' + BLK[k].n + ' (B)" aria-label="' + BLK[k].n + '"><span class="sk">B</span>' + BLK[k].icon + '<span class="sc">' + e.blk[k] + '</span></button>';
+  $('#hotbar').innerHTML = h;
 }
 $('#hotbar').addEventListener('click', ev => {
-  const b = ev.target.closest('.slot'); if (!b || paused) return;
-  if (b.dataset.k === 'egg') wantBridge = true; else equip(b.dataset.k);
+  const b = ev.target.closest('.slot'); if (!b || paused || !human) return;
+  const k = b.dataset.k;
+  if (k.indexOf('blk:') === 0) { const t = k.slice(4); if (human.blkSel === t) doUse('blk'); else doUse('sel:' + t); }
+  else if (k === 'egg' || k === 'apple' || k === 'tnt' || k === 'pot') doUse(k);
+  else equip(k);
   hbSig = '';
 });
 function toggleInv() { if (invOpen) closeInv(); else openInv(); }
@@ -1006,14 +1188,17 @@ function openInv() { if (!human) return; closeShop(); invOpen = true; $('#inv').
 function closeInv() { invOpen = false; $('#inv').style.display = 'none'; }
 function renderInv() {
   const e = human; if (!e) return;
-  const sig = JSON.stringify([e.res, e.guns, e.wep, e.up, e.ponte, teams[e.team].gen, Math.round(e.dmgMul * 10)]);
+  const t = teams[e.team];
+  const sig = JSON.stringify([e.res, e.guns, e.wep, e.up, e.ponte, e.armor, e.apples, e.tnt, e.pots, e.blk, t.gen, t.trap, Math.round(e.dmgMul * 10)]);
   if (sig === invSig) return; invSig = sig;
-  let h = '<div class="invres"><span>⚙️ ' + e.res.iron + ' ferro</span><span>🟡 ' + e.res.gold + ' oro</span><span>💎 ' + e.res.diamond + ' diamanti</span><span>🥚 ' + e.ponte + ' uova ponte</span></div>';
+  let h = '<div class="invres"><span>⚙️ ' + e.res.iron + ' ferro</span><span>🟡 ' + e.res.gold + ' oro</span><span>💎 ' + e.res.diamond + ' diamanti</span></div>';
   for (const k of WORDER) {
     const w = WEP[k], own = !!e.guns[k], sel = e.wep === k;
     h += '<button class="it ' + (sel ? 'ok' : own ? '' : 'no') + '" data-k="' + k + '"><span>' + w.icon + ' ' + w.n + '<small>' + (w.melee ? 'Mischia' : 'Distanza') + ' · danno ' + Math.round(w.dmg * e.dmgMul) + ' · ricarica ' + w.cd + 's</small></span><span class="p">' + (sel ? 'Equipaggiata' : own ? 'Equipaggia' : 'Non posseduta') + '</span></button>';
   }
-  h += '<div class="invnote">Potenziamenti: salute liv. ' + e.up.hp + ' · potenza liv. ' + e.up.dmg + ' · nucleo liv. ' + e.up.core + ' · materiale infinito liv. ' + teams[e.team].gen + '</div>';
+  h += '<div class="invres" style="margin-top:8px"><span>🛡 Armatura liv. ' + e.armor + '/3 (−' + e.armor * 15 + '% danni)</span></div>';
+  h += '<div class="invres"><span>🥚 ' + e.ponte + '</span><span>🍎 ' + e.apples + '</span><span>🧨 ' + e.tnt + '</span><span>🧪 ' + e.pots + '</span><span>🟦 ' + e.blk.lana + '</span><span>🟫 ' + e.blk.legno + '</span><span>🟪 ' + e.blk.oss + '</span></div>';
+  h += '<div class="invnote">Potenziamenti: salute liv. ' + e.up.hp + ' · potenza liv. ' + e.up.dmg + ' · nucleo liv. ' + e.up.core + ' · materiale infinito liv. ' + t.gen + (t.trap ? ' · 🪤 trappola armata' : '') + '</div>';
   h += '<div class="invnote">⚠️ Se muori perdi solo l\'arma equipaggiata: il resto dell\'inventario resta tuo.</div>';
   $('#invBody').innerHTML = h;
 }
@@ -1023,7 +1208,7 @@ $('#invX').addEventListener('click', closeInv);
 /* ---------- online (Supabase): account, party, partita condivisa ---------- */
 const CFG = window.MK_CONFIG || {};
 const GAME = 'minecraften';
-const net = { sb: null, user: null, party: null, ch: null, host: false, client: false, active: false, started: false,
+const net = { myBlkT: -9999, sb: null, user: null, party: null, ch: null, host: false, client: false, active: false, started: false,
   members: [], timer: null, tick: 0, fillAt: 0, snapT: 0, inpT: 0, lastKey: '', lastSendT: 0, lastSnap: 0, ws: 0, myWepT: -9999, ev: [], endInfo: null, roster: null };
 const myId = () => (net.user ? net.user.id : 'local');
 const you = e => e === human && !net.active;
@@ -1189,16 +1374,18 @@ async function backToMenu() {
 /* host: invia lo stato; client: riceve e disegna */
 function sendSnap() {
   const p = {};
-  for (const e of ents) if (e.human && e.pid) p[e.pid] = { r: [e.res.iron, e.res.gold, e.res.diamond], g: WORDER.map(k => (e.guns[k] ? 1 : 0)), pb: e.ponte, u: [e.up.hp, e.up.dmg, e.up.core], dm: e.dmgMul };
+  for (const e of ents) if (e.human && e.pid) p[e.pid] = { r: [e.res.iron, e.res.gold, e.res.diamond], g: WORDER.map(k => (e.guns[k] ? 1 : 0)), pb: e.ponte, u: [e.up.hp, e.up.dmg, e.up.core], dm: e.dmgMul, ar: e.armor, ap: e.apples, tn: e.tnt, po: e.pots, bl: BLKK.map(k => e.blk[k]), bs: e.blkSel };
   const sn = {
     v: [volc.state, rd(volc.R)],
-    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0]),
-    c: teams.map(t => [rd(t.core.hp), t.core.max, t.core.alive ? 1 : 0, t.gen]),
+    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0]),
+    c: teams.map(t => [rd(t.core.hp), t.core.max, t.core.alive ? 1 : 0, t.gen, t.trap ? 1 : 0]),
     k: pk.map(q => [rd(q.x), rd(q.y), q.type === 'weapon' ? q.key : q.type, q.amt || 1]),
     b: bul.map(q => [rd(q.x), rd(q.y), q.k === 'bazooka' ? 1 : 0]),
     m: mobs.map(q => [rd(q.x), rd(q.y), q.hp, q.hitT > 0 ? 1 : 0]),
     l: lucky.map(q => (q.alive ? 1 : 0)),
     br: bridges.slice(4).map(q => [rd(q.ax), rd(q.ay), rd(q.bx), rd(q.by)]),
+    x: tnts.map(q => [rd(q.x), rd(q.y), +q.t.toFixed(1)]),
+    bk: Array.from(blocks.values()).map(q => [q.gx, q.gy, BLKK.indexOf(q.type), q.floor ? 1 : 0, rd(q.hp), q.team]),
     g: msgs.map(q => q.t), p, ev: net.ev.splice(0)
   };
   if (ended && net.endInfo) sn.end = net.endInfo;
@@ -1227,20 +1414,27 @@ function applySnap(s) {
     const h = !!a[11];
     if (e.human && !h) e.name += '🤖'; else if (!e.human && h) e.name = e.name.replace('🤖', '');
     e.human = h;
+    e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0;
   });
-  s.c.forEach((c, i) => { const t = teams[i]; t.core.hp = c[0]; t.core.max = c[1]; t.core.alive = !!c[2]; t.gen = c[3]; });
+  s.c.forEach((c, i) => { const t = teams[i]; t.core.hp = c[0]; t.core.max = c[1]; t.core.alive = !!c[2]; t.gen = c[3]; t.trap = !!c[4]; });
   pk = s.k.map(q => ({ x: q[0], y: q[1], type: WEP[q[2]] ? 'weapon' : q[2], key: q[2], amt: q[3] }));
   bul = s.b.map(q => ({ x: q[0], y: q[1], k: q[2] ? 'bazooka' : 'pistol' }));
   mobs = s.m.map(q => ({ x: q[0], y: q[1], hp: q[2], hitT: q[3] ? .1 : 0, alive: true }));
   s.l.forEach((v, i) => { if (lucky[i]) lucky[i].alive = !!v; });
   bridges.length = 4;
   for (const q of s.br) bridges.push({ ax: q[0], ay: q[1], bx: q[2], by: q[3], w: 64, built: true });
+  tnts = (s.x || []).map(q => ({ x: q[0], y: q[1], t: q[2], team: 0 }));
+  blocks = new Map();
+  for (const q of s.bk || []) blocks.set(q[0] + ',' + q[1], { gx: q[0], gy: q[1], type: BLKK[q[2]] || 'lana', floor: !!q[3], hp: q[4], team: q[5] });
   msgs = s.g.map(t => ({ t: String(t).slice(0, 120), life: 5 }));
   const me = s.p && s.p[myId()];
   if (me && human) {
     human.res = { iron: me.r[0], gold: me.r[1], diamond: me.r[2] };
     human.guns = { knife: true }; WORDER.forEach((k, i) => { if (me.g[i]) human.guns[k] = true; });
     human.ponte = me.pb; human.up = { hp: me.u[0], dmg: me.u[1], core: me.u[2] }; human.dmgMul = me.dm;
+    human.armor = me.ar || 0; human.apples = me.ap || 0; human.tnt = me.tn || 0; human.pots = me.po || 0;
+    human.blk = { lana: me.bl[0] || 0, legno: me.bl[1] || 0, oss: me.bl[2] || 0 };
+    if (performance.now() - net.myBlkT > 700 && BLK[me.bs]) human.blkSel = me.bs;
   }
   for (const ev of s.ev || []) playEv(ev);
   if (s.end && !ended) endGame(String(s.end[0]), String(s.end[1]));
@@ -1255,10 +1449,10 @@ function clientSend(dt) {
   if (!human || !net.ch || net.inpT > 0) return;
   const i = readInput(human);
   human.ang = i.ang;
-  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, f: i.fire ? 1 : 0, b: wantBridge ? 1 : 0, w: human.wep, ws: net.ws };
+  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, c: cmdQ.splice(0, 6) };
   const key = [p.mx, p.my, p.a, p.f, p.w, p.ws].join(), now = performance.now();
-  if (p.b || key !== net.lastKey || now - net.lastSendT > 300) {
-    net.lastKey = key; net.lastSendT = now; net.inpT = .11; wantBridge = false;
+  if (p.c.length || key !== net.lastKey || now - net.lastSendT > 300) {
+    net.lastKey = key; net.lastSendT = now; net.inpT = .11;
     net.ch.send({ type: 'broadcast', event: 'inp', payload: p });
   }
 }
@@ -1283,7 +1477,7 @@ function onInp(p) {
   if (!e) return;
   const n = v => (Number.isFinite(v) ? v : 0), c = v => Math.max(-1, Math.min(1, n(v)));
   e.inp = { mx: c(p.mx), my: c(p.my), a: n(p.a), f: p.f ? 1 : 0, w: String(p.w), ws: n(p.ws) };
-  if (p.b) e.bridgeReq = true;
+  if (Array.isArray(p.c)) for (const c of p.c.slice(0, 6)) if (typeof c === 'string' && /^(egg|apple|tnt|pot|blk|sel:(lana|legno|oss))$/.test(c) && e.cmds.length < 12) e.cmds.push(c);
   e.lastInp = time;
   if (!e.human) { e.human = true; e.name = e.name.replace('🤖', ''); addMsg('🌐 ' + e.name + ' è tornato in partita'); }
 }
@@ -1318,7 +1512,7 @@ newGame(1); paused = true; $('#menu').classList.add('on'); $('#end').classList.r
 requestAnimationFrame(frame);
 
 if (window.__MK_TEST) window.__MK = { newGame, update, draw, updateHud, state: () => ({ ents, teams, mobs, pk, volc, bridges, time, ended, human }), setPaused: v => { paused = v; }, buy, cost, fire,
-  net, keys, startNet, kill, equip, placeBridge, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
+  blocks: () => blocks, tnts: () => tnts, hurt, useItem, placeBlock, hitBlock, explodeTnt, cellKey, buyable, solidAt, doUse, net, keys, startNet, kill, equip, placeBridge, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
 })();
 </script>
 </body>
