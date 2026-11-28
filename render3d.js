@@ -463,7 +463,7 @@
 
     const v3 = new THREE.Vector3();
     return {
-      resize(w, h, dpr) { size.w = w; size.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+      resize(w, h, dpr) { size.w = w; size.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, true); camera.aspect = w / h; camera.updateProjectionMatrix(); },
       render,
       zoomBy(f) { zoom = Math.max(.6, Math.min(1.9, zoom * f)); },
       getZoom() { return zoom; },

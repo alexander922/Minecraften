@@ -15,7 +15,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1d3a;color:#fff;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;overscroll-behavior:none;touch-action:none}
 canvas{display:block}
-#c3{position:fixed;inset:0;pointer-events:none}
+#c3{position:fixed;left:0;top:0;pointer-events:none}
 #c{position:fixed;inset:0;touch-action:none}
 #zoomb{position:fixed;left:10px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:6px;z-index:6}
 #zoomb button{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(10,20,40,.6);color:#fff;font-size:20px}
@@ -141,6 +141,7 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
       <button class="mode" data-n="4">4v4v4v4</button>
     </div>
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 4 · prima persona (tasto C)</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -187,8 +188,8 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js"></script>
-<script src="render3d.js"></script>
+<script src="vendor/three.min.js?v=4"></script>
+<script src="render3d.js?v=4"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -1106,7 +1107,7 @@ function draw() {
 }
 function drawMini() {
   const s = mmc.clientWidth || 100;
-  if (mmc.width !== Math.round(s * dpr)) { mmc.width = Math.round(s * dpr); mmc.height = Math.round(s * dpr); }
+  if (mmc.width !== Math.round(s * dpr) || mmc.height !== Math.round(s * dpr)) { mmc.width = Math.round(s * dpr); mmc.height = Math.round(s * dpr); }
   const k = s / 2400;
   mctx.setTransform(dpr, 0, 0, dpr, 0, 0); mctx.clearRect(0, 0, s, s);
   mctx.strokeStyle = '#a07040'; mctx.lineWidth = 90 * k; mctx.lineCap = 'butt';
