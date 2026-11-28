@@ -64,6 +64,11 @@ input{-webkit-user-select:text;user-select:text;font:inherit;color:#fff;backgrou
 #pMembers{margin:8px 0;background:rgba(255,255,255,.06);border-radius:10px;padding:6px 12px}
 #pCode{font-size:1.5em;letter-spacing:.2em;color:#ffd84d}
 #onMsg{color:#ffb347;min-height:1.2em;margin-top:6px}
+@media (max-width:600px){
+  #cores{top:calc(64px + var(--sat));left:calc(8px + var(--sal));transform:none;max-width:calc(100vw - 130px);justify-content:flex-start}
+  #log{top:calc(132px + var(--sat))}
+  #banner{top:calc(196px + var(--sat));width:90vw}
+}
 </style>
 </head>
 <body>
