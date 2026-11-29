@@ -21,7 +21,7 @@ jobs:
       - name: Prepara il sito
         run: |
           mkdir _site
-          cp index.html config.js render3d.js audio.js LICENSE _site/
+          cp index.html config.js maps.js render3d.js audio.js LICENSE _site/
           cp -r vendor _site/vendor
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

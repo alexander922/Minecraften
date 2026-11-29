@@ -266,8 +266,15 @@
     const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
     /* ----- parte statica: isole, vulcano, edifici ----- */
+    const THEMES = { lava: { top: 0xffffff, side: 0xffffff }, ice: { top: 0xcfe9ff, side: 0xb8d4ea }, desert: { top: 0xf0d9a0, side: 0xd9b36b }, forest: { top: 0x7fbf6a, side: 0xa38a6a } };
+    let staticObjs = [];
+    function resetStatic() { staticObjs.forEach(o => world.remove(o)); staticObjs = []; built.static = false; }
     function buildStatic(S) {
-      built.static = true;
+      built.static = true; built.sig = (S.theme || 'lava') + S.NODES.map(n => n.r).join();
+      const th = THEMES[S.theme] || THEMES.lava, _add = world.add.bind(world); world.add = function (o) { staticObjs.push(o); return _add(o); };
+      try { buildStatic2(S, th); } finally { world.add = _add; }
+    }
+    function buildStatic2(S, th) {
       const N = S.NODES, C = S.C;
       N.forEach((n, i) => {
         const g = new THREE.Group(); g.position.set(n.x, 0, n.y);
@@ -275,7 +282,7 @@
         const side = T.dirt.clone(); side.needsUpdate = true; side.repeat.set(circ / tile, 1);
         const top = T.grass.clone(); top.needsUpdate = true; top.repeat.set(n.r * 2 / tile, n.r * 2 / tile);
         const cyl = new THREE.Mesh(new THREE.CylinderGeometry(n.r, n.r, 16, 56), [
-          new THREE.MeshLambertMaterial({ map: side }), new THREE.MeshLambertMaterial({ map: top }), new THREE.MeshLambertMaterial({ color: 0x4a3a2a })]);
+          new THREE.MeshLambertMaterial({ map: side, color: th.side }), new THREE.MeshLambertMaterial({ map: top, color: th.top }), new THREE.MeshLambertMaterial({ color: 0x4a3a2a })]);
         cyl.position.y = -8; g.add(cyl);
         // roccia sotto
         const rg = new THREE.CylinderGeometry(n.r * .97, n.r * .16, n.r * 1.0, 20, 4, true), pa = rg.attributes.position;
@@ -368,7 +375,7 @@
 
     /* ----- disegno ----- */
     function render(S, dt) {
-      if (!built.static) buildStatic(S);
+      if (!built.static || built.sig !== (S.theme || 'lava') + S.NODES.map(n => n.r).join()) { if (built.static) resetStatic(); buildStatic(S); }
       const t = S.time, volc = S.volc, C = S.C, CELL = S.CELL;
       for (const c of clouds) { c.position.x += c.userData.s * dt; if (c.position.x > 3300) c.position.x = -1000; }
 

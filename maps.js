@@ -11,7 +11,7 @@
       theme: 'lava', centerRadius: 380, islandRadius: 250, bridgeWidth: 90, resourceMultiplier: 1
     },
     ghiacciaio: {
-      id: 'ghiacciaio', name: 'Ghiacciaio', icon: '❄️', description: 'Ponti più larghi, risorse più lente e terreno scivoloso.',
+      id: 'ghiacciaio', name: 'Ghiacciaio', icon: '❄️', description: 'Ponti più larghi e risorse leggermente più lente: partite più tattiche.',
       theme: 'ice', centerRadius: 350, islandRadius: 275, bridgeWidth: 108, resourceMultiplier: .9
     },
     deserto: {

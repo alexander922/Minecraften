@@ -180,10 +180,11 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
       <button class="mode" data-n="3">3v3v3v3</button>
       <button class="mode" data-n="4">4v4v4v4</button>
     </div>
+    <div id="mapPick" style="margin:8px 0;text-align:left"><label style="opacity:.8">🗺️ Mappa (offline)</label> <select id="mapSel" style="font:inherit;background:#1a2a55;color:#fff;border:2px solid #3b57a8;border-radius:8px;padding:6px;width:100%"></select></div>
     <button class="go" id="bResume" style="display:none">⏵ Riprendi la partita</button>
     <button class="pbtn" id="bSettings" style="width:100%;margin-top:6px">⚙️ Impostazioni (audio, controlli, grafica, skin)</button>
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 8 · ponte alzato, partita veloce</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 8 · mappe, voto, ponte alzato</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -270,6 +271,13 @@ const NODES = [
   { x: 1980, y: 420, r: 250 },
   { x: 420, y: 420, r: 250 }
 ];
+let curMap = 'vulcano', bridgeW = 90, resMul = 1;
+function applyMap(id) {
+  const M = window.MKMaps; id = M ? M.valid(id) : 'vulcano'; curMap = id;
+  const m = M ? M.maps[id] : { centerRadius: 380, islandRadius: 250, bridgeWidth: 90, resourceMultiplier: 1, theme: 'lava' };
+  NODES[0].r = m.centerRadius; for (let i = 1; i < 5; i++) NODES[i].r = m.islandRadius;
+  bridgeW = m.bridgeWidth; resMul = m.resourceMultiplier; return m;
+}
 const WEP = {
   knife:   { n: 'Coltello', melee: true, range: 40, dmg: 18, cd: .35, knock: 140, icon: '🔪' },
   sword_i: { n: 'Spada di ferro', melee: true, range: 46, dmg: 28, cd: .38, knock: 170, icon: '⚔️' },
@@ -412,11 +420,12 @@ function spawnEnt(e, keep) {
   e.speedT = 0; e.slowT = 0;
   e.cd = .5; e.respawnT = 0; e.goal = null; e.inv = 2;
 }
-function newGame(size, players) {
+function newGame(size, players, mapId) {
+  applyMap(mapId || (window.MKMaps ? window.MKMaps.getSelected() : 'vulcano'));
   players = players || [{ uid: 'local', name: 'Tu' }];
   size = Math.max(size, players.length);
   bridges = [];
-  for (let i = 1; i < 5; i++) bridges.push({ ax: NODES[i].x, ay: NODES[i].y, bx: C, by: C, w: 90 });
+  for (let i = 1; i < 5; i++) bridges.push({ ax: NODES[i].x, ay: NODES[i].y, bx: C, by: C, w: bridgeW });
   seenGuns = null; uid = 0; time = 0; bver = 0; blocks = new Map(); tnts = []; cmdQ = []; ents = []; pk = []; bul = []; mobs = []; parts = []; rings = []; floats = []; msgs = [];
   teams = TEAMS.map((t, i) => ({ id: i, col: t.col, name: t.name, node: i + 1, gen: 0, trap: false,
     core: { x: NODES[i + 1].x, y: NODES[i + 1].y, hp: 300, max: 300, alive: true } }));
@@ -954,9 +963,9 @@ function update(dt) {
     const f = Math.exp(-6 * dt); e.vx *= f; e.vy *= f;
     // reddito passivo
     const g = teams[e.team].gen;
-    e.i1 -= dt; if (e.i1 <= 0) { e.i1 = 4; e.res.iron++; }
-    if (g > 0) { e.i2 -= dt; if (e.i2 <= 0) { e.i2 = 10 / g; e.res.gold++; } }
-    if (g >= 2) { e.i3 -= dt; if (e.i3 <= 0) { e.i3 = 24 / (g - 1); e.res.diamond++; } }
+    e.i1 -= dt * resMul; if (e.i1 <= 0) { e.i1 = 4; e.res.iron++; }
+    if (g > 0) { e.i2 -= dt * resMul; if (e.i2 <= 0) { e.i2 = 10 / g; e.res.gold++; } }
+    if (g >= 2) { e.i3 -= dt * resMul; if (e.i3 <= 0) { e.i3 = 24 / (g - 1); e.res.diamond++; } }
     // vuoto
     { const sh = supportH(e.x, e.y);
       if (sh < 0) { e.fall += dt; if (e.fall > .5) { kill(e, 'void', null); continue; } }
@@ -1092,7 +1101,7 @@ function bar(x, y, w, p, col) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x
 
 function draw3D() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
-  R3.render({ fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
+  R3.render({ theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
   const lbl = (s, x, y, size, c) => { ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s, x, y); ctx.fillStyle = c || '#fff'; ctx.fillText(s, x, y); };
   const hb = (x, y, w, p, c) => { ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, Math.max(0, w * p), 5); };
   const fs = fps ? 13 : Math.max(10, Math.min(15, 8 + R3.scaleAt(human.x, human.y) * 10));
@@ -1317,6 +1326,12 @@ function hintText() {
   return 'WASD muovi'.replace('WASD', [K.fwd, K.left, K.back, K.right].map(kname).join('')) + ' · ' + kname(K.jump) + ' salta · Clic ' + a + ' attacca · Clic ' + u + ' usa/apri negozio · 1-9 o rotella oggetti · ' + kname(K.inv) + ' inventario · ' + kname(K.use) + ' negozio · ' + kname(K.view) + ' visuale';
 }
 /* ---------- schermata impostazioni ---------- */
+function curTheme() { const M = window.MKMaps; return M && M.maps[curMap] ? M.maps[curMap].theme : 'lava'; }
+function buildMapSel() {
+  const M = window.MKMaps, sel = $('#mapSel'); if (!M || !sel) { const mp = $('#mapPick'); if (mp) mp.style.display = 'none'; return; }
+  sel.innerHTML = Object.values(M.maps).map(m => '<option value="' + m.id + '">' + m.icon + ' ' + m.name + '</option>').join('');
+  sel.value = M.getSelected(); sel.addEventListener('change', () => { M.setSelected(sel.value); M.render && M.render(); });
+}
 function applySettings() {
   const A = window.MKAudio;
   if (A) A.setVolumes({ master: SET.master / 100, sfx: SET.sfx / 100, music: SET.music / 100, mute: SET.mute });
@@ -1645,6 +1660,17 @@ function startPartyTimer() {
     if (left <= 0) hostStart();
   }, 500);
 }
+window.MK_NET = net;
+try { buildMapSel(); } catch (e) {}
+async function tallyMap() {
+  try {
+    const r = await net.sb.from('minecraften_map_votes').select('map_id,voted_at').eq('party_id', net.party.id).order('voted_at');
+    const c = {}; let best = null, bc = 0; const rows = r.data || [];
+    rows.forEach(v => { c[v.map_id] = (c[v.map_id] || 0) + 1; });
+    rows.forEach(v => { if (c[v.map_id] > bc) { bc = c[v.map_id]; best = v.map_id; } });
+    return window.MKMaps ? window.MKMaps.valid(best || 'vulcano') : 'vulcano';
+  } catch (e) { return 'vulcano'; }
+}
 async function hostStart() {
   if (net.started || net.starting || !net.host || !net.party) return;
   net.starting = true;
@@ -1656,8 +1682,8 @@ async function hostStart() {
     net.started = true;
   } finally { net.starting = false; }
   const players = net.members.slice(0, 4).map(m => ({ uid: m.uid, name: m.name }));
-  net.roster = { players, size: Math.max(mode, players.length) };
-  startNet(players, net.roster.size);
+  net.roster = { players, size: Math.max(mode, players.length), map: await tallyMap() };
+  startNet(players, net.roster.size, net.roster.map);
   for (let i = 0; i < 4; i++) setTimeout(() => { if (net.ch && net.active) net.ch.send({ type: 'broadcast', event: 'start', payload: net.roster }); }, i * 800);
 }
 function onStart(pl) {
@@ -1665,12 +1691,12 @@ function onStart(pl) {
   const players = pl.players.slice(0, 4).filter(x => x && typeof x.uid === 'string').map(x => ({ uid: x.uid, name: String(x.name || 'Giocatore').slice(0, 16) }));
   if (!players.some(x => x.uid === myId())) { sbMsg('La partita è iniziata senza di te: entra di nuovo con il codice.'); leaveParty(); return; }
   net.started = true;
-  startNet(players, Math.max(1, Math.min(4, +pl.size || 1)));
+  startNet(players, Math.max(1, Math.min(4, +pl.size || 1)), window.MKMaps ? window.MKMaps.valid(pl.map) : 'vulcano');
 }
-function startNet(players, size) {
+function startNet(players, size, mapId) {
   clearInterval(net.timer); net.timer = null;
   net.active = true; net.client = !net.host; net.lastSnap = performance.now(); net.ws = 0; net.endInfo = null; net.snapT = 0;
-  newGame(size, players);
+  newGame(size, players, mapId);
   addMsg(net.host ? '🌐 Partita online: sei il capo party' : '🌐 Partita online avviata');
 }
 async function leaveParty() {
