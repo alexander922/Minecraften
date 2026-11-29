@@ -58,3 +58,8 @@ Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.
 - **Schermata di morte**: chi ti ha eliminato, con quale arma, timer di respawn. Il mouse viene rilasciato se la morte è definitiva.
 - Drop che spariscono dopo 45-90 s, negozio a schede con icone, braccio in prima persona senza trasparenze.
 - Indicatore 3D/2D nel menu con il motivo del fallback.
+
+## Novità v10
+- **Auto** sulle mappe Ghiacciaio (2) e Deserto (4): tasto `G` (o 🚗 su touch) per salire/scendere; guidando investi i nemici. L'auto prende la skin di chi la guida e la tiene finché non la usa un altro.
+- **Profilo online**: uccisioni, vittorie e punti si accumulano (non si consumano) nelle partite online e sbloccano **skin di auto e armi** (menu 🎨 Personalizza). Le regole di sblocco sono verificate dal database.
+- **Menu rinnovato**: mappe a schede, profilo, accessi rapidi.

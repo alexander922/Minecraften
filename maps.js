@@ -12,11 +12,11 @@
     },
     ghiacciaio: {
       id: 'ghiacciaio', name: 'Ghiacciaio', icon: '❄️', description: 'Ponti più larghi e risorse leggermente più lente: partite più tattiche.',
-      theme: 'ice', centerRadius: 350, islandRadius: 275, bridgeWidth: 108, resourceMultiplier: .9
+      theme: 'ice', centerRadius: 350, islandRadius: 275, bridgeWidth: 108, resourceMultiplier: .9, cars: 2
     },
     deserto: {
       id: 'deserto', name: 'Deserto delle Rovine', icon: '🏜️', description: 'Isole più piccole e raccolta rapida: partite aggressive.',
-      theme: 'desert', centerRadius: 315, islandRadius: 225, bridgeWidth: 78, resourceMultiplier: 1.15
+      theme: 'desert', centerRadius: 315, islandRadius: 225, bridgeWidth: 78, resourceMultiplier: 1.15, cars: 4
     },
     foresta: {
       id: 'foresta', name: 'Foresta Sospesa', icon: '🌲', description: 'Isole grandi e molti ostacoli naturali per imboscate.',

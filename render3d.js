@@ -107,6 +107,12 @@
     return g;
   }
 
+  const WSK = { oro: [0xffd24d, 0x6a4a00], ghiaccio: [0x9fe6ff, 0x1a5a7a], lava: [0xff5a1a, 0x7a1a00], neon: [0x00f0ff, 0x006a70], galassia: [0x7a4cff, 0x2a0a7a] };
+  function skinWeapon(g, name) {
+    const t = WSK[name]; if (!t) return g; const tc = new THREE.Color(t[0]);
+    g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(tc, .7); if (o.material.emissive) { o.material.emissive.setHex(t[1]); o.material.emissiveIntensity = .9; } } });
+    return g;
+  }
   function heldMesh(key, S) {
     if (!key || key.indexOf('w:') === 0) return weaponMesh(key ? key.slice(2) : 'knife');
     const g = new THREE.Group();
@@ -253,8 +259,21 @@
     const world = new THREE.Group(); scene.add(world);
     const built = { static: false };
     const dyn = {
-      ents: new Map(), mobs: [], pk: [], bul: [], tnt: [], bridges: [], blocks: new Map(), rings: [], cores: [], lucky: [], bombs: []
+      ents: new Map(), mobs: [], pk: [], bul: [], tnt: [], bridges: [], blocks: new Map(), rings: [], cores: [], lucky: [], bombs: [], cars: new Map()
     };
+    function makeCar(name) {
+      const g = new THREE.Group(), L = c => new THREE.MeshLambertMaterial(c), B = (w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z);
+      const base = { base: 0xd8dde3, strisce: 0xc0342a, fiamme: 0x1c1c22, neon: 0x10141c, oro: 0xffc83a, arcobaleno: 0xff4d4d }[name] || 0xd8dde3;
+      const bm = L({ color: base }); if (name === 'oro') { bm.emissive = new THREE.Color(0x5a4200); bm.emissiveIntensity = .6; }
+      g.add(B(50, 9, 27, bm, 0, 9, 0), B(40, 3, 23, bm, 0, 15, 0)); g.add(B(22, 9, 22, L({ color: 0x1a3550 }), -4, 19, 0), B(20, 2, 20, bm, -4, 24.5, 0));
+      g.add(B(2, 4, 6, new THREE.MeshBasicMaterial({ color: 0xfff3b0 }), 25.2, 11, -8), B(2, 4, 6, new THREE.MeshBasicMaterial({ color: 0xfff3b0 }), 25.2, 11, 8), B(2, 4, 6, new THREE.MeshBasicMaterial({ color: 0xff2030 }), -25.2, 11, -8), B(2, 4, 6, new THREE.MeshBasicMaterial({ color: 0xff2030 }), -25.2, 11, 8));
+      const wm = L({ color: 0x151515 }); const wheels = [];
+      for (const [x, z] of [[15, 14], [15, -14], [-15, 14], [-15, -14]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 5, 12), wm); w.rotation.x = Math.PI / 2; w.position.set(x, 6.5, z); g.add(w); wheels.push(w); }
+      if (name === 'strisce') { const wm2 = new THREE.MeshBasicMaterial({ color: 0xffffff }); g.add(B(50, .6, 4, wm2, 0, 14.1, -5), B(50, .6, 4, wm2, 0, 14.1, 5)); }
+      if (name === 'fiamme') { const fm = new THREE.MeshBasicMaterial({ color: 0xff7a1a }), fm2 = new THREE.MeshBasicMaterial({ color: 0xffd23a }); for (const sd of [-1, 1]) { g.add(B(18, 4, .6, fm, 14, 9, 13.8 * sd), B(10, 2.4, .6, fm2, 17, 9, 14 * sd), B(5, 1.4, .6, fm2, 20, 9, 14.2 * sd)); } }
+      if (name === 'neon') { const nm = new THREE.MeshBasicMaterial({ color: 0x00f0ff }); g.add(B(52, 1, 29, nm, 0, 2.6, 0)); g.add(B(.8, 1, 27, nm, 25.4, 13.5, 0)); }
+      return { g, bm, wheels };
+    }
     let size = { w: 300, h: 300 };
     const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -14);
     let zoom = 1, shakeT = 0;
@@ -401,7 +420,7 @@
       // camera
       const me = S.human, first = S.fps && me && me.alive;
       const tf = first ? (S.fov || 76) : 42; if (camera.fov !== tf) { camera.fov = tf; camera.updateProjectionMatrix(); }
-      vm.visible = !!first;
+      vm.visible = !!first && !me.drv;
       const asp = size.w / size.h, tilt = 58 * Math.PI / 180;
       const vfov = camera.fov * Math.PI / 180;
       const visH = 640 / zoom * (asp < 1 ? Math.min(1.9, Math.pow(1 / asp, .72)) : 1);
@@ -415,7 +434,7 @@
         camera.lookAt(px + Math.cos(a) * cp * 100, py + Math.sin(p) * 100, pz + Math.sin(a) * cp * 100);
         const hk = S.held || ('w:' + me.wep);
         if (vmSkin !== (me.skin | 0)) { vmSkin = me.skin | 0; vmSk.color.set(SKINS[vmSkin % SKINS.length].tone); }
-        if (vmWep !== hk) { while (vmHold.children.length) vmHold.remove(vmHold.children[0]); const w = heldMesh(hk, S); w.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); } }); vmHold.add(w); vmWep = hk; }
+        if (vmWep !== hk + '|' + (me.wskin | 0)) { while (vmHold.children.length) vmHold.remove(vmHold.children[0]); const w = skinWeapon(heldMesh(hk, S), (S.WEP_SKINS || [])[me.wskin | 0]); w.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); } }); vmHold.add(w); vmWep = hk + '|' + (me.wskin | 0); }
         const wd = (hk.indexOf('w:') === 0) ? S.WEP[hk.slice(2)] : null, sw = me.cd > 0 ? Math.min(1, me.cd * 4) : 0;
         vmHold.scale.setScalar(.55); vmHold.position.set(7, -8, -14 + sw * (wd && wd.melee ? 4 : 2));
         vmHold.rotation.set(wd && wd.melee ? -sw * .9 : 0, Math.PI / 2 + .1, wd && wd.melee ? 0 : 0);
@@ -542,6 +561,7 @@
       for (const e of S.ents) {
         if (!e.alive) continue;
         if (e.invisT > 0 && e.team !== me.team) continue;
+        if (e.drv) continue;
         used.add(e.id);
         let o = dyn.ents.get(e.id);
         if (o && o.skin !== ((e.skin | 0) % SKINS.length)) { world.remove(o.g); dyn.ents.delete(e.id); o = null; }
@@ -554,7 +574,7 @@
         o.g.visible = true;
         o.g.position.set(e.x, (e.zv || 0) - (e.fall || 0) * 240 + (e === me ? (S.jy || 0) : 0), e.y);
         o.g.rotation.y = -e.ang; o.g.rotation.z = (e.fall || 0) * 2.5;
-        if (o.wep !== e.wep) { while (o.hold.children.length) o.hold.remove(o.hold.children[0]); o.hold.add(weaponMesh(e.wep)); o.wep = e.wep; }
+        if (o.wep !== e.wep + '|' + (e.wskin | 0)) { while (o.hold.children.length) o.hold.remove(o.hold.children[0]); o.hold.add(skinWeapon(weaponMesh(e.wep), (S.WEP_SKINS || [])[e.wskin | 0])); o.wep = e.wep + '|' + (e.wskin | 0); }
         const swing = e.cd > 0 ? Math.min(1, e.cd * 5) : 0;
         o.arm.rotation.z = (WEPMELEE(S, e.wep) ? -swing * 1.1 : swing * .15) + 0; o.arm.rotation.y = 0;
         if ((e.armor || 0) !== o.armor) {
@@ -568,6 +588,17 @@
       }
       for (const [id, o] of Array.from(dyn.ents)) if (!used.has(id)) { world.remove(o.g); dyn.ents.delete(id); }
 
+      // auto
+      { const seen = new Set();
+        (S.cars || []).forEach((c, i) => {
+          const nm = (S.CAR_SKINS || [])[c.skin | 0] || 'base'; let o = dyn.cars.get(i);
+          if (!o || o.nm !== nm) { if (o) world.remove(o.g); o = makeCar(nm); o.nm = nm; world.add(o.g); dyn.cars.set(i, o); }
+          seen.add(i); const dr = c.driver && S.ents.find(e => e.id === c.driver.id), dz = dr ? (dr.zv || 0) : (o.z || 0);
+          o.g.position.set(c.x, dz, c.y); o.g.rotation.y = -c.ang; o.z = dz;
+          if (nm === 'arcobaleno') o.bm.color.setHSL((t * .25) % 1, .9, .55);
+          o.wheels.forEach(w => { w.rotation.y += (dr ? 6 : 0) * dt; });
+        });
+        for (const [i, o] of dyn.cars) if (!seen.has(i)) { world.remove(o.g); dyn.cars.delete(i); } }
       // proiettili
       n = 0;
       for (const b of S.bul) {
@@ -601,6 +632,7 @@
 
     const v3 = new THREE.Vector3();
     return {
+      dbg: () => ({ cam: camera.position.toArray(), dir: camera.getWorldDirection(new THREE.Vector3()).toArray(), far: camera.far, children: world.children.length, fov: camera.fov }),
       resize(w, h, dpr) { size.w = w; size.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, true); camera.aspect = w / h; camera.updateProjectionMatrix(); },
       render,
       zoomBy(f) { zoom = Math.max(.6, Math.min(1.9, zoom * f)); },

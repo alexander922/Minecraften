@@ -110,6 +110,23 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 .shtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}.shtab{font:inherit;font-size:.85em;color:#fff;background:#16224a;border:2px solid #3b57a8;border-radius:8px;padding:5px 9px;cursor:pointer}.shtab.on{background:#3b57a8;border-color:#9bb4ff}
 .shres{font-size:.9em;opacity:.9;margin:2px 0 4px}.it .ic{font-size:1.9em;width:1.3em;text-align:center;flex:none}.it .tx{flex:1}
 #respawn .dcard{background:rgba(20,6,10,.82);border:2px solid #c0344a;border-radius:14px;padding:14px 22px;min-width:min(78vw,340px)}#respawn .dt{font-size:1.1em;color:#ff7a8a}#respawn .db{font-size:.62em;margin-top:6px;font-weight:600}#respawn .dw{font-size:.7em;margin-top:2px}#respawn .dc{font-size:.8em;margin-top:8px;color:#ffd84d}
+.card{position:relative}
+h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 4px 0 #14521a) drop-shadow(0 0 18px #2eea2e55);animation:logo 8s linear infinite}
+@keyframes logo{to{background-position:300% 0}}
+#menu{background:radial-gradient(ellipse at 50% 0%,#1d3a78 0%,#0a1630 60%,#050b1a 100%)}
+.profstrip{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:7px 12px;margin:8px 0;font-size:clamp(12px,2.8vmin,15px)}
+.seclbl{margin:12px 0 4px;text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.65}
+.mapcards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mapc{font:inherit;color:#fff;text-align:left;background:#14224a;border:2px solid #34509c;border-radius:12px;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+.mapc.sel{border-color:#7dff7d;background:#1b3d3a;box-shadow:0 0 0 2px #7dff7d55}
+.mapc b{display:block}.mapc small{display:block;opacity:.7;margin-top:2px;font-size:.74em;line-height:1.25}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#cust{z-index:12}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cs{background:#1a2a55;border:2px solid #3b57a8;border-radius:10px;padding:8px;text-align:center;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.cs.sel{border-color:#7dff7d;background:#1f4a3a}.cs.lock{opacity:.5;cursor:not-allowed}
+.cs canvas{width:100%;height:54px;border-radius:6px;background:#0c1630;margin-bottom:4px}
+.cs small{display:block;opacity:.75;margin-top:2px}
 .shcat{margin:10px 0 2px;font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
 #hotbar{flex-wrap:wrap;justify-content:center;max-width:94vw}
 </style>
@@ -134,6 +151,7 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 <div id="btns">
   <button class="btn" id="bBridge" aria-label="Usa oggetto">🖐️</button>
   <button class="btn" id="bShop" aria-label="Negozio">🛒</button>
+  <button class="btn" id="bCar" aria-label="Auto" style="display:none">🚗</button>
   <button class="btn" id="bInv" aria-label="Inventario">🎒</button>
 </div>
 <button class="btn" id="bMenu" aria-label="Menu">☰</button>
@@ -173,22 +191,37 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
   </div>
 </div>
 
+<div class="overlay" id="cust">
+  <div class="setbox">
+    <h2><span>🎨 Personalizza</span><button class="pbtn" id="custX" style="padding:4px 12px">✕</button></h2>
+    <div id="custStats" class="profstrip"></div>
+    <div class="sub" id="custNote" style="margin:4px 0 8px"></div>
+    <h4>🚗 Skin delle auto</h4>
+    <div class="sub">L'auto che guidi prende la tua skin e la tiene finché non la usa qualcun altro.</div>
+    <div class="cgrid" id="carGrid"></div>
+    <h4>🔫 Skin delle armi</h4>
+    <div class="cgrid" id="wepGrid"></div>
+  </div>
+</div>
+
 <div class="overlay on" id="menu">
   <div class="card">
-    <h1>MINECRAFTEN</h1>
+    <h1 class="logo">MINECRAFTEN</h1>
     <p class="sub">Isole volanti · Vulcano · Nuclei da proteggere</p>
+    <div id="profStrip" class="profstrip" style="display:none"></div>
+    <div class="seclbl">Modalità</div>
     <div class="modes">
       <button class="mode" data-n="1">1v1v1v1</button>
       <button class="mode" data-n="2">2v2v2v2</button>
       <button class="mode" data-n="3">3v3v3v3</button>
       <button class="mode" data-n="4">4v4v4v4</button>
     </div>
-    <div id="mapPick" style="margin:8px 0;text-align:left"><label style="opacity:.8">🗺️ Mappa (offline)</label> <select id="mapSel" style="font:inherit;background:#1a2a55;color:#fff;border:2px solid #3b57a8;border-radius:8px;padding:6px;width:100%"></select></div>
+    <div id="mapPick"><div class="seclbl">Mappa (partite offline)</div><div class="mapcards" id="mapCards"></div></div>
     <button class="go" id="bResume" style="display:none">⏵ Riprendi la partita</button>
-    <button class="pbtn" id="bSettings" style="width:100%;margin-top:6px">⚙️ Impostazioni (audio, controlli, grafica, skin)</button>
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
-    <div id="gfxState" class="sub" style="text-align:center;margin-top:4px"></div>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 9 · nucleo, fornace, pozioni, morte</div>
+    <div class="mgrid"><button class="pbtn" id="bCust">🎨 Personalizza (auto, armi)</button><button class="pbtn" id="bSettings">⚙️ Impostazioni</button></div>
+    <div id="gfxState" class="sub" style="text-align:center;margin-top:6px"></div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 10 · auto, skin sbloccabili, menu nuovo</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -237,9 +270,9 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=9"></script>
-<script src="render3d.js?v=9"></script>
-<script src="audio.js?v=9"></script>
+<script src="vendor/three.min.js?v=10"></script>
+<script src="render3d.js?v=10"></script>
+<script src="audio.js?v=10"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -248,9 +281,9 @@ const $ = s => document.querySelector(s);
 const cv = $('#c'), ctx = cv.getContext('2d');
 const mmc = $('#mm'), mctx = mmc.getContext('2d');
 /* ---------- impostazioni ---------- */
-const KACT = [['fwd', 'Avanti'], ['back', 'Indietro'], ['left', 'Sinistra'], ['right', 'Destra'], ['jump', 'Salta'], ['inv', 'Inventario'], ['use', 'Negozio / interagisci'], ['view', 'Cambia visuale']];
+const KACT = [['fwd', 'Avanti'], ['back', 'Indietro'], ['left', 'Sinistra'], ['right', 'Destra'], ['jump', 'Salta'], ['inv', 'Inventario'], ['use', 'Negozio / interagisci'], ['view', 'Cambia visuale'], ['car', 'Entra/esci dall\'auto']];
 const SDEF = { master: 80, sfx: 80, music: 35, mute: false, sens: 50, invY: false, swap: true, fov: 76, quality: 'alta', hints: true, view: 'fps', skin: 0,
-  keys: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', inv: 'KeyE', use: 'KeyF', view: 'KeyC' } };
+  keys: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', inv: 'KeyE', use: 'KeyF', view: 'KeyC', car: 'KeyG' } };
 const SET = JSON.parse(JSON.stringify(SDEF));
 try { const o = JSON.parse(localStorage.getItem('mk_settings') || 'null'); if (o) { for (const k in SDEF) if (k !== 'keys' && o[k] !== undefined && typeof o[k] === typeof SDEF[k]) SET[k] = o[k]; if (o.keys) for (const a in SDEF.keys) if (typeof o.keys[a] === 'string') SET.keys[a] = o.keys[a]; } } catch (e) {}
 function saveSet() { try { localStorage.setItem('mk_settings', JSON.stringify(SET)); } catch (e) {} }
@@ -280,7 +313,7 @@ function applyMap(id) {
   const M = window.MKMaps; id = M ? M.valid(id) : 'vulcano'; curMap = id;
   const m = M ? M.maps[id] : { centerRadius: 380, islandRadius: 250, bridgeWidth: 90, resourceMultiplier: 1, theme: 'lava' };
   NODES[0].r = m.centerRadius; for (let i = 1; i < 5; i++) NODES[i].r = m.islandRadius;
-  bridgeW = m.bridgeWidth; resMul = m.resourceMultiplier; return m;
+  bridgeW = m.bridgeWidth; resMul = m.resourceMultiplier; carCount = m.cars | 0; return m;
 }
 const WEP = {
   knife:   { n: 'Coltello', melee: true, range: 40, dmg: 18, cd: .35, knock: 140, icon: '🔪' },
@@ -344,6 +377,14 @@ const STAND_R = 64;
 const standPos = (t, i) => ({ x: t.core.x + Math.cos(i * Math.PI / 2 + Math.PI / 4) * STAND_R, y: t.core.y + Math.sin(i * Math.PI / 2 + Math.PI / 4) * STAND_R });
 const ICON = { sword_i: '⚔️', pistol: '🔫', stecco: '🪄', sword_d: '🗡️', mg: '🔥', bazooka: '🚀', armor: '🛡️', lana: '🟦', legno: '🟫', oss: '🟪', ponte: '🥚', apple: '🍎', pot: '🧪', tnt: '🧨', pr: '💖', pf: '💪', pd: '🧱', pi: '👻', ingi: '🔸', ingg: '🔶', inf: '♾️', hp: '❤️', dmg: '⚔️', core: '💠', trap: '🪤', infinito: '♾️' };
 let hurtSrc = null;
+const CAR_SKINS = [['base', 'Standard', {}], ['strisce', 'Strisce da corsa', { k: 5 }], ['fiamme', 'Fiamme', { k: 25 }], ['neon', 'Neon', { w: 2 }], ['oro', 'Oro', { p: 500 }], ['arcobaleno', 'Arcobaleno', { w: 10 }]];
+const WEP_SKINS = [['base', 'Standard', {}], ['oro', 'Oro', { k: 15 }], ['ghiaccio', 'Ghiaccio', { w: 1 }], ['lava', 'Lava', { k: 40 }], ['neon', 'Neon', { p: 800 }], ['galassia', 'Galassia', { w: 6 }]];
+let prof = null; // profilo online: { username, kills, wins, points, games_played, car_skin, wep_skin }
+const skinOk = r => !!prof && (r.k || 0) <= prof.kills && (r.w || 0) <= prof.wins && (r.p || 0) <= prof.points;
+const reqTxt = r => { const a = []; if (r.k) a.push(r.k + ' uccisioni'); if (r.w) a.push(r.w + ' vittorie'); if (r.p) a.push(r.p + ' punti'); return a.length ? 'Richiede ' + a.join(' + ') : 'Sempre disponibile'; };
+const myCar = () => (prof ? Math.max(0, CAR_SKINS.findIndex(x => x[0] === prof.car_skin)) : 0);
+const myWep = () => (prof ? Math.max(0, WEP_SKINS.findIndex(x => x[0] === prof.wep_skin)) : 0);
+let cars = [], carCount = 0;
 
 let bridges = [], ents = [], teams = [], pk = [], bul = [], mobs = [], parts = [], rings = [], floats = [];
 let bver = 0, blocks = new Map(), tnts = [], cmdQ = [], R3 = null;
@@ -426,7 +467,7 @@ function makeEnt(team, idx, isHuman) {
     res: { iron: 0, gold: 0, diamond: 0, ingi: 0, ingg: 0, inf: 0, pr: 0, pf: 0, pd: 0, pi: 0 }, regenT: 0, strT: 0, resT: 0, invisT: 0, ponte: 0, apples: 0, tnt: 0, pots: 0, armor: 0, blk: { lana: 0, legno: 0, oss: 0 }, blkSel: 'lana',
     speedT: 0, slowT: 0, acd: 0, cmds: [], stk: 0,
     dmgMul: 1, cd: 0, up: { hp: 0, dmg: 0, core: 0 }, think: Math.random() * .3,
-    skin: isHuman ? SET.skin : (idx * 3 + team * 5 + Math.floor(Math.random() * 8)) % 8, goal: null, hitT: 0, kills: 0, inv: 0, i1: 4, i2: 10, i3: 24, lastBy: null, lastT: -99, bcd: 0 };
+    car: null, drv: false, carSkin: 0, wskin: isHuman ? 0 : (Math.random() < .3 ? 1 + Math.floor(Math.random() * 5) : 0), pitch: 0, skin: isHuman ? SET.skin : (idx * 3 + team * 5 + Math.floor(Math.random() * 8)) % 8, goal: null, hitT: 0, kills: 0, inv: 0, i1: 4, i2: 10, i3: 24, lastBy: null, lastT: -99, bcd: 0 };
 }
 function spawnEnt(e, keep) {
   const n = NODES[teams[e.team].node], a = rnd(0, TAU), r = rnd(70, 130);
@@ -456,9 +497,12 @@ function newGame(size, players, mapId) {
     ents.push(e); spawnEnt(e); if (pl && !e.remote) human = e;
   }
   if (!human) human = ents[0];
+  human.carSkin = myCar(); human.wskin = myWep();
   net.ev = [];
   lucky = [];
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; lucky.push({ x: C + Math.cos(a) * 310, y: C + Math.sin(a) * 310, alive: true, t: 0 }); }
+  cars = [];
+  for (let i = 0; i < carCount; i++) { const n = NODES[1 + i % 4], dx = C - n.x, dy = C - n.y, d = Math.hypot(dx, dy); cars.push({ id: i + 1, x: n.x + dx / d * 150, y: n.y + dy / d * 150, ang: Math.atan2(dy, dx), skin: 0, driver: null }); }
   spawners = SPDEF.map(s => ({ x: C + s.dx, y: C + s.dy, type: s.type, rate: s.rate, t: rnd(0, s.rate) }));
   mobsp = [{ x: C - 260, y: C - 150, t: 6 }, { x: C + 260, y: C + 150, t: 9 }];
   // i negozi sono edifici sulle isole delle squadre (uno di oggetti e uno di potenziamenti per squadra)
@@ -524,6 +568,7 @@ function dropPk(x, y, type, amt, key) {
 }
 function kill(e, reason, by) {
   if (!e.alive) return;
+  if (e.car) { e.car.driver = null; e.car = null; e.drv = false; }
   e.alive = false; e.fall = 0; SFX(e === human ? 'death' : 'hit', e.x, e.y, 1);
   const t = teams[e.team];
   if (!by && e.lastBy && time - e.lastT < 6) by = e.lastBy;
@@ -639,7 +684,7 @@ function releaseMouse() { clearButtons(); if (document.pointerLockElement === cv
 function openShop() { if (human && human.alive && nearShop(human)) { releaseMouse(); shopOpen = true; $('#shop').style.display = 'block'; shopSig = ''; renderShop(); } }
 function costTxt(c) { const k = Object.keys(c); return k.length ? k.map(x => c[x] + ' ' + RESN[x]).join(' + ') : '—'; }
 let shopTab = '', deadRel = false, deadPerm = false;
-const WEPX = { tnt: ['🧨', 'TNT'], core: ['💥', 'Esplosione del nucleo'], bazooka: ['🚀', 'Bazooka Lollolacustre'] };
+const WEPX = { car: ['🚗', 'Auto'], tnt: ['🧨', 'TNT'], core: ['💥', 'Esplosione del nucleo'], bazooka: ['🚀', 'Bazooka Lollolacustre'] };
 function renderShop() {
   const e = human, sh = nearShop(e);
   if (!sh || !e.alive) { closeShop(); return; }
@@ -712,6 +757,28 @@ function eggStep(b, dt) {
   const h = Math.round(b.z / STEP) * STEP;
   woolFloor(gx, gy, b.team, h);
   if (Math.abs(b.vx) > Math.abs(b.vy)) { woolFloor(gx, gy + 1, b.team, h); woolFloor(gx, gy - 1, b.team, h); } else { woolFloor(gx + 1, gy, b.team, h); woolFloor(gx - 1, gy, b.team, h); }
+}
+function nearCar(e) { if (e.car) return e.car; let b = null, bd = 56; for (const c of cars) if (!c.driver) { const d = Math.hypot(c.x - e.x, c.y - e.y); if (d < bd) { bd = d; b = c; } } return b; }
+function toggleCar(e) {
+  if (e.car) {
+    const c = e.car; c.driver = null; e.car = null; e.drv = false;
+    for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI]) { const x = c.x + Math.cos(c.ang + a) * 34, y = c.y + Math.sin(c.ang + a) * 34; if (supportH(x, y) >= 0 && !solidAt(x, y, 12)) { e.x = x; e.y = y; break; } }
+    return;
+  }
+  const c = nearCar(e); if (!c) return;
+  c.driver = e; e.car = c; e.drv = true; c.skin = e.carSkin | 0; c.x = e.x; c.y = e.y; fl(e, '🚗 Alla guida (' + CAR_SKINS[c.skin][1] + ')');
+}
+function carTick(e, dt) {
+  const c = e.car; if (!c) return;
+  const dx = e.x - c.x, dy = e.y - c.y, mv = Math.hypot(dx, dy);
+  c.x = e.x; c.y = e.y; c.v = mv / Math.max(dt, .001);
+  if (mv > .4) { const ta = Math.atan2(dy, dx); let da = ta - c.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); c.ang += da * Math.min(1, dt * 9); }
+  if (c.v > 150) {
+    for (const o of ents) if (o.alive && o.team !== e.team && Math.hypot(o.x - c.x, o.y - c.y) < 30 && !(time - (o.carHit || -9) < .7)) {
+      o.carHit = time; hurtSrc = 'car'; hurt(o, 32, e, Math.cos(c.ang) * 650, Math.sin(c.ang) * 650); hurtSrc = null; SFX('hit', o.x, o.y, 1);
+    }
+    for (const m of mobs) if (m.alive && Math.hypot(m.x - c.x, m.y - c.y) < 30) hurtMob(m, 40, Math.cos(c.ang) * 400, Math.sin(c.ang) * 400, e);
+  }
 }
 function usePotion(e, k) {
   if (!(e.res[k] > 0) || e.acd > 0) return;
@@ -790,6 +857,8 @@ function explodeTnt(t) {
 }
 function useItem(e, name) {
   if (!e.alive) return;
+  if (name === 'car') { toggleCar(e); return; }
+  if (e.car) return;
   if (name === 'egg') placeBridge(e);
   else if (name === 'apple') useApple(e);
   else if (name === 'tnt') placeTnt(e);
@@ -846,21 +915,23 @@ function readInput(e) {
   return { mx, my, ang, fire: firing };
 }
 function humanControl(e, dt) {
-  const i = readInput(e), k = spdMul(e);
+  const i = readInput(e), k = spdMul(e) * (e.car ? 2.4 : 1);
   walk(e, i.mx * 150 * k, i.my * 150 * k, dt);
   e.ang = i.ang; e.pitch = (R3 && fps) ? pitch : 0;
-  if (i.fire) fire(e);
+  if (i.fire && !e.car) fire(e);
+  if (e.car) carTick(e, dt);
 }
 function remoteControl(e, dt) {
   const i = e.inp;
   if (time - e.lastInp > 6) { e.human = false; e.name += '🤖'; addMsg('🤖 ' + e.name + ': un bot prende il posto del giocatore'); return; }
   while (e.cmds.length) useItem(e, e.cmds.shift());
   if (!i) return;
-  const m = Math.hypot(i.mx, i.my), k = (m > 1 ? 1 / m : 1) * spdMul(e);
+  const m = Math.hypot(i.mx, i.my), k = (m > 1 ? 1 / m : 1) * spdMul(e) * (e.car ? 2.4 : 1);
   walk(e, i.mx * k * 150, i.my * k * 150, dt);
   e.ang = i.a; e.pitch = i.pt || 0;
+  if (e.car) carTick(e, dt);
   if (i.ws !== e.lastWs) { e.lastWs = i.ws; if (e.guns[i.w]) e.wep = i.w; }
-  if (i.f) fire(e);
+  if (i.f && !e.car) fire(e);
 }
 
 /* ---------- intelligenza dei bot ---------- */
@@ -1143,7 +1214,7 @@ function endGame(t, s, noRecord) {
   ended = true; SFX(t.indexOf('Vittoria') === 0 ? 'win' : 'lose', null, null, 1); $('#endT').textContent = t; $('#endS').textContent = s; $('#end').classList.add('on'); closeShop();
   if (net.active) {
     net.endInfo = [t, s];
-    if (!noRecord && net.sb && net.user) net.sb.rpc('minecraften_record_result', { p_won: t.indexOf('Vittoria') === 0 }).then(() => {}, () => {});
+    if (!noRecord && net.sb && net.user) net.sb.rpc('minecraften_record_result2', { p_won: t.indexOf('Vittoria') === 0, p_kills: (human && human.kills) | 0 }).then(() => loadProf(), () => {});
   }
 }
 
@@ -1176,7 +1247,7 @@ function bar(x, y, w, p, col) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x
 
 function draw3D() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
-  R3.render({ theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
+  R3.render({ cars, CAR_SKINS: CAR_SKINS.map(x => x[0]), WEP_SKINS: WEP_SKINS.map(x => x[0]), theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
   const lbl = (s, x, y, size, c) => { ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s, x, y); ctx.fillStyle = c || '#fff'; ctx.fillText(s, x, y); };
   const hb = (x, y, w, p, c) => { ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, Math.max(0, w * p), 5); };
   const fs = fps ? 13 : Math.max(10, Math.min(15, 8 + R3.scaleAt(human.x, human.y) * 10));
@@ -1237,6 +1308,7 @@ function draw() {
 
   // spawner, negozi, lucky
   for (const s of spawners) { if (!inView(s.x, s.y, 40)) continue; ctx.fillStyle = '#333'; ctx.fillRect(s.x - 20, s.y - 20, 40, 40); ctx.fillStyle = PKCOL[s.type]; ctx.fillRect(s.x - 14, s.y - 14, 28, 28); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(s.x - 14, s.y + 2, 28, 12); }
+  for (const c of cars) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.ang); ctx.fillStyle = '#dfe6ee'; ctx.fillRect(-22, -12, 44, 24); ctx.fillStyle = '#334'; ctx.fillRect(-6, -9, 14, 18); ctx.restore(); }
   for (const s of shops) { ctx.fillStyle = s.kind === 'items' ? '#8a5a2b' : s.kind === 'furn' ? '#8a3a1a' : '#6a3fb0'; ctx.fillRect(s.x - 24, s.y - 24, 48, 48); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 24, s.y - 24, 48, 48); txt(s.kind === 'items' ? '🛠️' : s.kind === 'furn' ? '🔥' : '⬆️', s.x, s.y + 9, 26); txt(s.kind === 'items' ? 'Crafting' : s.kind === 'furn' ? 'Fornace' : 'Potenziamenti', s.x, s.y - 32, 12); }
   for (const s of mobsp) { ctx.fillStyle = '#222'; ctx.fillRect(s.x - 20, s.y - 20, 40, 40); ctx.strokeStyle = '#7bd35b'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 20, s.y - 20, 40, 40); txt('☠', s.x, s.y + 7, 20, '#7bd35b'); }
   for (const L of lucky) if (L.alive) { ctx.fillStyle = '#f2c230'; ctx.fillRect(L.x - 16, L.y - 16, 32, 32); ctx.strokeStyle = '#8a6a00'; ctx.lineWidth = 3; ctx.strokeRect(L.x - 16, L.y - 16, 32, 32); txt('?', L.x, L.y + 8, 22, '#5a4200'); }
@@ -1330,6 +1402,7 @@ function updateHud(dt) {
     else if (e.respawnT <= 0 && !deadPerm) { deadPerm = true; releaseMouse(); }
   } else { r.style.display = 'none'; if (deadRel) { deadRel = false; deadPerm = false; relock(); } }
   $('#bShop').classList.toggle('glow', e.alive && !!nearShop(e));
+  { const bc = $('#bCar'); const show = cars.length && e.alive && (e.drv || !!nearCar(e)); bc.style.display = show ? 'flex' : 'none'; bc.classList.toggle('glow', !!show && !e.drv); }
   renderHotbar(); if (invOpen) renderInv();
 }
 
@@ -1398,6 +1471,7 @@ window.addEventListener('keydown', e => {
   if (e.code === K.inv) toggleInv();
   else if (e.code === K.use) { if (nearShop(human)) shopOpen ? closeShop() : openShop(); }
   else if (e.code === K.view && R3) setView(!fps);
+  else if (e.code === K.car) { if (human.car || nearCar(human)) doUse('car'); }
   else if (e.code === K.jump) { if (jy === 0 && !e.repeat) { jv = 215; SFX('jump', null, null, .7); } }
   else if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code.slice(5) - 1);
   else if (e.code === 'Escape') showMenu();
@@ -1411,9 +1485,12 @@ function hintText() {
 /* ---------- schermata impostazioni ---------- */
 function curTheme() { const M = window.MKMaps; return M && M.maps[curMap] ? M.maps[curMap].theme : 'lava'; }
 function buildMapSel() {
-  const M = window.MKMaps, sel = $('#mapSel'); if (!M || !sel) { const mp = $('#mapPick'); if (mp) mp.style.display = 'none'; return; }
-  sel.innerHTML = Object.values(M.maps).map(m => '<option value="' + m.id + '">' + m.icon + ' ' + m.name + '</option>').join('');
-  sel.value = M.getSelected(); sel.addEventListener('change', () => { M.setSelected(sel.value); M.render && M.render(); });
+  const M = window.MKMaps, box = $('#mapCards'); if (!M || !box) { const mp = $('#mapPick'); if (mp) mp.style.display = 'none'; return; }
+  const draw = () => {
+    box.innerHTML = Object.values(M.maps).map(m => '<button class="mapc' + (m.id === M.getSelected() ? ' sel' : '') + '" data-m="' + m.id + '">' + m.icon + ' <b>' + m.name + '</b><small>' + m.description + (m.cars ? ' 🚗 Auto disponibili.' : '') + '</small></button>').join('');
+    box.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { M.setSelected(b.dataset.m); draw(); if (M.render) M.render(); }));
+  };
+  draw();
 }
 function applySettings() {
   const A = window.MKAudio;
@@ -1446,6 +1523,46 @@ window.addEventListener('keydown', ev => {
   }
   capturing = null; renderKeys();
 }, true);
+function carCanvas(skin) {
+  const c = document.createElement('canvas'); c.width = 150; c.height = 54; const g = c.getContext('2d');
+  const body = { base: '#d8dde3', strisce: '#c0342a', fiamme: '#1a1a1f', neon: '#10141c', oro: '#ffd24d', arcobaleno: '#ff4d4d' }[skin] || '#d8dde3';
+  g.translate(75, 27);
+  if (skin === 'neon') { g.shadowColor = '#00f0ff'; g.shadowBlur = 14; g.strokeStyle = '#00f0ff'; g.lineWidth = 3; g.strokeRect(-42, -15, 84, 30); g.shadowBlur = 0; }
+  if (skin === 'arcobaleno') { const gr = g.createLinearGradient(-42, 0, 42, 0); ['#f33', '#fa3', '#ff3', '#3f3', '#3af', '#a3f'].forEach((x, i) => gr.addColorStop(i / 5, x)); g.fillStyle = gr; } else g.fillStyle = body;
+  g.fillRect(-42, -15, 84, 30); g.fillStyle = 'rgba(20,40,70,.9)'; g.fillRect(-10, -12, 28, 24);
+  if (skin === 'strisce') { g.fillStyle = '#fff'; g.fillRect(-42, -6, 84, 4); g.fillRect(-42, 3, 84, 4); }
+  if (skin === 'fiamme') { g.fillStyle = '#ff7a1a'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-42 + i * 6, 15); g.lineTo(-30 + i * 6, 15 - 8 + i * 2); g.lineTo(-24 + i * 6, 15); g.fill(); } }
+  g.fillStyle = '#ffee99'; g.fillRect(40, -12, 3, 6); g.fillRect(40, 6, 3, 6); g.fillStyle = '#e03'; g.fillRect(-43, -12, 3, 6); g.fillRect(-43, 6, 3, 6);
+  return c;
+}
+function wepCanvas(skin) {
+  const c = document.createElement('canvas'); c.width = 150; c.height = 54; const g = c.getContext('2d');
+  const col = { base: '#9aa3ad', oro: '#ffd24d', ghiaccio: '#9fe6ff', lava: '#ff5a1a', neon: '#00f0ff', galassia: '#7a4cff' }[skin];
+  g.translate(75, 27); g.fillStyle = '#3a2a1a'; g.fillRect(-30, -4, 18, 14); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = skin === 'base' ? 0 : 10; g.fillRect(-14, -9, 56, 10); g.fillRect(34, -6, 12, 4);
+  if (skin === 'galassia') { g.fillStyle = '#fff'; for (let i = 0; i < 8; i++) g.fillRect(-12 + i * 7, -7 + (i % 3) * 3, 2, 2); }
+  return c;
+}
+function renderCust() {
+  const st = $('#custStats'), note = $('#custNote');
+  if (!prof) { st.style.display = 'none'; note.textContent = 'Accedi con il tuo account (menu Online) per guadagnare uccisioni, vittorie e punti e sbloccare le skin. Sono permanenti: non si consumano.'; }
+  else { st.style.display = 'flex'; st.innerHTML = '<span>⚔️ ' + prof.kills + ' uccisioni</span><span>🏆 ' + prof.wins + ' vittorie</span><span>⭐ ' + prof.points + ' punti</span>'; note.textContent = 'Punti: 10 per uccisione, 50 per vittoria, 5 a partita (solo partite online).'; }
+  const fill = (id, list, key, mk, field) => {
+    const grid = $(id); grid.innerHTML = '';
+    list.forEach(([k, n, r]) => {
+      const ok = k === 'base' || skinOk(r), b = document.createElement('button'); b.className = 'cs' + (ok ? '' : ' lock') + (prof ? (prof[field] === k ? ' sel' : '') : (k === 'base' ? ' sel' : ''));
+      b.appendChild(mk(k)); const t = document.createElement('div'); t.innerHTML = (ok ? '' : '🔒 ') + '<b>' + n + '</b><small>' + reqTxt(r) + '</small>'; b.appendChild(t);
+      b.addEventListener('click', async () => {
+        if (!ok || !prof || !net.sb) return; const np = { car: prof.car_skin, wep: prof.wep_skin }; np[key] = k;
+        const res = await net.sb.rpc('minecraften_set_cosmetics', { p_car: np.car, p_wep: np.wep });
+        if (res.error) { note.textContent = res.error.message; return; }
+        prof.car_skin = np.car; prof.wep_skin = np.wep; renderCust(); SFX('click');
+      });
+      grid.appendChild(b);
+    });
+  };
+  fill('#carGrid', CAR_SKINS, 'car', carCanvas, 'car_skin'); fill('#wepGrid', WEP_SKINS, 'wep', wepCanvas, 'wep_skin');
+}
+function openCust() { $('#cust').classList.add('on'); renderCust(); if (net.user) loadProf(); }
 function openSettings() { $('#settings').classList.add('on'); renderKeys(); renderSkins(); }
 function closeSettings() { capturing = null; $('#settings').classList.remove('on'); }
 function renderSkins() {
@@ -1482,6 +1599,8 @@ tap('#zOut', () => { if (R3 && !fps) R3.zoomBy(1 / 1.2); });
 
 tap('#bInv', () => toggleInv());
 tap('#bBridge', () => rightClick());
+tap('#bCar', () => { if (human && (human.drv || nearCar(human))) doUse('car'); });
+tap('#bCust', openCust); tap('#custX', () => $('#cust').classList.remove('on'));
 tap('#bShop', () => { if (nearShop(human)) shopOpen ? closeShop() : openShop(); });
 tap('#shopX', closeShop);
 tap('#bMenu', showMenu);
@@ -1635,6 +1754,7 @@ function showOnline() {
   $('#onHome').style.display = net.user && !net.party ? 'block' : 'none';
   $('#onParty').style.display = net.user && net.party ? 'block' : 'none';
   $('#goBtn').style.display = net.party ? 'none' : '';
+  if (net.user && !prof && !net.profLoading) { net.profLoading = true; loadProf().finally(() => { net.profLoading = false; }); } else if (!net.user) { prof = null; renderProfStrip(); }
   if (net.user) { const md = net.user.user_metadata || {}; $('#onWho').textContent = '👤 ' + (md.username || net.user.email); }
   if (net.party) { $('#pCode').textContent = net.party.code; $('#bStart').style.display = net.host ? '' : 'none'; }
 }
@@ -1662,6 +1782,19 @@ async function login() {
   if (!pr.data) { await net.sb.auth.signOut(); net.user = null; showOnline(); return sbMsg('Questo account non ha un profilo Minecraften: registrati da qui con un’altra email.'); }
   net.sb.rpc('minecraften_leave_party').then(() => {}, () => {});
   showOnline();
+}
+async function loadProf() {
+  if (!net.sb || !net.user) { prof = null; return; }
+  try {
+    const r = await net.sb.from('minecraften_profiles').select('username,kills,wins,points,games_played,car_skin,wep_skin').eq('id', net.user.id).maybeSingle();
+    prof = r.data || null; renderProfStrip(); if ($('#cust').classList.contains('on')) renderCust();
+  } catch (e) { prof = null; }
+}
+function renderProfStrip() {
+  const el = $('#profStrip'); if (!el) return;
+  if (!prof) { el.style.display = 'none'; return; }
+  el.style.display = 'flex';
+  el.innerHTML = '<span>👤 <b>' + String(prof.username).replace(/[<>&]/g, '') + '</b></span><span>⚔️ ' + prof.kills + '</span><span>🏆 ' + prof.wins + '</span><span>⭐ ' + prof.points + '</span>';
 }
 async function resetPass() {
   const email = $('#inEmail').value.trim();
@@ -1804,7 +1937,8 @@ function sendSnap() {
   for (const e of ents) if (e.human && e.pid) p[e.pid] = { r: RESK.map(k => e.res[k] | 0), dk: e.alive || !e.death ? 0 : [e.death.by, e.death.wep, e.death.reason], g: WORDER.map(k => (e.guns[k] ? 1 : 0)), pb: e.ponte, u: [e.up.hp, e.up.dmg, e.up.core], dm: e.dmgMul, ar: e.armor, ap: e.apples, tn: e.tnt, po: e.pots, bl: BLKK.map(k => e.blk[k]), bs: e.blkSel };
   const sn = {
     v: [volc.state, rd(volc.R)],
-    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0, e.skin | 0, rd(e.z || 0), (e.regenT > 0 ? 1 : 0) | (e.strT > 0 ? 2 : 0) | (e.resT > 0 ? 4 : 0) | (e.invisT > 0 ? 8 : 0)]),
+    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0, e.skin | 0, rd(e.z || 0), (e.regenT > 0 ? 1 : 0) | (e.strT > 0 ? 2 : 0) | (e.resT > 0 ? 4 : 0) | (e.invisT > 0 ? 8 : 0) | (e.car ? 16 : 0), e.wskin | 0]),
+    cr: cars.map(c => [rd(c.x), rd(c.y), +c.ang.toFixed(2), c.driver ? c.driver.id : 0, c.skin | 0]),
     c: teams.map(t => [rd(t.core.hp), t.core.max, t.core.alive ? 1 : 0, t.gen, t.trap ? 1 : 0, t.standsOn ? 1 : 0, t.fmask | 0]),
     k: pk.map(q => [rd(q.x), rd(q.y), q.type === 'weapon' ? q.key : q.type, q.amt || 1]),
     b: bul.map(q => [rd(q.x), rd(q.y), q.k === 'bazooka' ? 1 : q.k === 'egg' ? 2 : 0, rd(q.vx || 0), rd(q.vy || 0), rd(q.z || 0)]),
@@ -1841,8 +1975,9 @@ function applySnap(s) {
     const h = !!a[11];
     if (e.human && !h) e.name += '🤖'; else if (!e.human && h) e.name = e.name.replace('🤖', '');
     e.human = h;
-    e.tz = a[16] || 0; { const fb = a[17] | 0; e.regenT = fb & 1; e.strT = fb & 2; e.resT = fb & 4; e.invisT = fb & 8; } e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0; if (e !== human) e.skin = a[15] | 0;
+    e.tz = a[16] || 0; { const fb = a[17] | 0; e.regenT = fb & 1; e.strT = fb & 2; e.resT = fb & 4; e.invisT = fb & 8; e.drv = !!(fb & 16); e.wskin = a[18] | 0; } e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0; if (e !== human) e.skin = a[15] | 0;
   });
+  cars = (s.cr || []).map(q => ({ x: q[0], y: q[1], ang: q[2], driver: q[3] ? { id: q[3] } : null, skin: q[4] | 0 }));
   s.c.forEach((c, i) => { const t = teams[i]; t.core.hp = c[0]; t.core.max = c[1]; t.core.alive = !!c[2]; t.gen = c[3]; t.trap = !!c[4]; t.standsOn = !!c[5]; t.fmask = c[6] | 0; });
   pk = s.k.map(q => ({ x: q[0], y: q[1], type: WEP[q[2]] ? 'weapon' : q[2], key: q[2], amt: q[3] }));
   bul = s.b.map(q => ({ x: q[0], y: q[1], k: q[2] === 1 ? 'bazooka' : q[2] === 2 ? 'egg' : 'pistol', vx: q[3] || 0, vy: q[4] || 0, z: q[5] || 0 }));
@@ -1877,7 +2012,7 @@ function clientSend(dt) {
   if (!human || !net.ch || net.inpT > 0) return;
   const i = readInput(human);
   human.ang = i.ang;
-  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, pt: (R3 && fps) ? Math.round(pitch * 50) / 50 : 0, f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, sk: SET.skin | 0, c: cmdQ.splice(0, 6) };
+  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, pt: (R3 && fps) ? Math.round(pitch * 50) / 50 : 0, f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, sk: SET.skin | 0, cs: myCar(), wk: myWep(), c: cmdQ.splice(0, 6) };
   const key = [p.mx, p.my, p.a, p.pt, p.f, p.w, p.ws].join(), now = performance.now();
   if (p.c.length || key !== net.lastKey || now - net.lastSendT > 300) {
     net.lastKey = key; net.lastSendT = now; net.inpT = .11;
@@ -1923,7 +2058,9 @@ function onInp(p) {
   const n = v => (Number.isFinite(v) ? v : 0), c = v => Math.max(-1, Math.min(1, n(v)));
   e.inp = { mx: c(p.mx), my: c(p.my), a: n(p.a), pt: Math.max(-.8, Math.min(.8, n(p.pt))), f: p.f ? 1 : 0, w: String(p.w), ws: n(p.ws) };
   if (Number.isInteger(p.sk) && p.sk >= 0 && p.sk < 8) e.skin = p.sk;
-  if (Array.isArray(p.c)) for (const c of p.c.slice(0, 6)) if (typeof c === 'string' && /^(egg|apple|tnt|pot|pr|pf|pd|pi|blk|sel:(lana|legno|oss))$/.test(c) && e.cmds.length < 12) e.cmds.push(c);
+  if (Number.isInteger(p.cs) && p.cs >= 0 && p.cs < CAR_SKINS.length) e.carSkin = p.cs;
+  if (Number.isInteger(p.wk) && p.wk >= 0 && p.wk < WEP_SKINS.length) e.wskin = p.wk;
+  if (Array.isArray(p.c)) for (const c of p.c.slice(0, 6)) if (typeof c === 'string' && /^(egg|apple|tnt|pot|pr|pf|pd|pi|car|blk|sel:(lana|legno|oss))$/.test(c) && e.cmds.length < 12) e.cmds.push(c);
   e.lastInp = time;
   if (!e.human) { e.human = true; e.name = e.name.replace('🤖', ''); addMsg('🌐 ' + e.name + ' è tornato in partita'); }
 }
@@ -1966,8 +2103,8 @@ buildSettings(); applySettings();
 newGame(1); paused = true; $('#menu').classList.add('on'); $('#end').classList.remove('on');
 requestAnimationFrame(frame);
 
-if (window.__MK_TEST) window.__MK = { newGame, update, draw, updateHud, state: () => ({ ents, teams, mobs, pk, bul, volc, bridges, time, ended, human }), setPaused: v => { paused = v; }, buy, cost, fire,
-  blocks: () => blocks, bver: () => bver, tnts: () => tnts, hurt, useItem, placeBlock, hitBlock, explodeTnt, cellKey, buyable, solidAt, doUse, net, keys, startNet, kill, equip, placeBridge, walk, supportH, hurtCore, useItem2: usePotion, standsTick, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
+if (window.__MK_TEST) window.__MK = { setPitch: v => { pitch = v; }, r3dbg: () => R3 && Object.assign(R3.dbg(), { pitch, R: [sticks.R.active, sticks.R.x, sticks.R.y], inv: SET.invY }), newGame, update, draw, updateHud, state: () => ({ ents, teams, mobs, pk, bul, volc, bridges, time, ended, human }), setPaused: v => { paused = v; }, buy, cost, fire,
+  blocks: () => blocks, bver: () => bver, tnts: () => tnts, hurt, useItem, placeBlock, hitBlock, explodeTnt, cellKey, buyable, solidAt, doUse, net, keys, startNet, kill, equip, placeBridge, walk, supportH, hurtCore, useItem2: usePotion, standsTick, toggleCar, nearCar, carTick, cars: () => cars, applyMap, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
 })();
 </script>
 </body>
