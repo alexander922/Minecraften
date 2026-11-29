@@ -20,13 +20,17 @@ Nessuna installazione: apri la pagina e gioca.
 |---|---|---|
 | Muovi | WASD / frecce | stick sinistro |
 | Guarda | mouse (clic per bloccare il cursore, Esc per uscire) | stick destro |
-| Attacca | clic sinistro | 💥 |
-| Usa oggetto / piazza blocco / lancia uovo / apri negozio guardandolo | clic destro | 🖐️ |
+| Attacca | clic destro (configurabile) | 💥 |
+| Usa oggetto / piazza blocco / lancia uovo / apri negozio guardandolo | clic sinistro (configurabile) | 🖐️ |
 | Scegli oggetto | 1-9 o rotella | tocca la barra in basso |
 | Inventario | E | 🎒 |
 | Negozio (vicino al tuo edificio) | F | 🛒 |
 | Salta | Spazio | |
 | Cambia visuale (1ª/3ª persona) | C | 👁 |
+
+**Impostazioni** (dal menu ⚙️): volumi (generale, effetti, musica), sensibilità, inversione dei pulsanti del mouse e dell'asse verticale, tasti personalizzabili, campo visivo, qualità grafica e **skin** (Esploratore, Ninja, Cavaliere, Robot, Pirata, Mago, Astronauta, Gattino). Tutto viene salvato nel browser. L'audio è sintetizzato in tempo reale (nessun file).
+
+I **blocchi si impilano** fino a 5 in altezza: piazza più volte lo stesso blocco per costruire torri e muri; si rompe prima quello in cima.
 
 Senza un'arma in mano si colpisce col coltello. Il **Uovo Ponte** si lancia e lascia dietro di sé un ponte di lana (i nemici possono romperlo). Gli acquisti sono a confezioni: lana ×16, legno ×16, ossidiana ×4, uovo ×1.
 
