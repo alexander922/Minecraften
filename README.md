@@ -50,3 +50,11 @@ Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.
 - **Partita veloce** online (matchmaking pubblico per modalità, bot dopo 25 s).
 - **Uovo Ponte alzato**: il ponte sale/scende secondo dove guardi e finisce quando l'uovo atterra su un'isola.
 - Fix dei tasti del mouse incastrati (blocchi piazzati da soli).
+
+## Novità v9
+- **Nucleo**: quando esplode scaglia i giocatori vicini e toglie solo il respawn della squadra. 4 *stand* si accendono attorno: 4 **lingotti dell'Infinito** (uno per stand) riportano il nucleo, una volta sola.
+- **Fornace** su ogni isola (lingotti di ferro/oro/Infinito; i lingotti servono per l'armatura 2 e 3).
+- **Pozioni**: velocità, rigenerazione, forza, resistenza, invisibilità.
+- **Schermata di morte**: chi ti ha eliminato, con quale arma, timer di respawn. Il mouse viene rilasciato se la morte è definitiva.
+- Drop che spariscono dopo 45-90 s, negozio a schede con icone, braccio in prima persona senza trasparenze.
+- Indicatore 3D/2D nel menu con il motivo del fallback.

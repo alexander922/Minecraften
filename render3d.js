@@ -223,8 +223,9 @@
     renderer.setClearColor(0x0a1630, 1);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 1, 1, 9000);
-    const vm = new THREE.Group(); camera.add(vm); const vmHold = new THREE.Group(); vm.add(vmHold); let vmWep = '';
-    const vmSk = new THREE.MeshLambertMaterial({ color: 0xffffff, map: T.skin, depthTest: false }); let vmSkin = -1;
+    const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(42, 1, .5, 400); vmScene.add(new THREE.HemisphereLight(0xeaf3ff, 0x8a7a68, 2.1)); { const dl = new THREE.DirectionalLight(0xfff2d8, 1.4); dl.position.set(-30, 60, 40); vmScene.add(dl); }
+    const vm = new THREE.Group(); vmScene.add(vm); const vmHold = new THREE.Group(); vm.add(vmHold); let vmWep = '';
+    const vmSk = new THREE.MeshLambertMaterial({ color: 0xffffff, map: T.skin }); let vmSkin = -1;
     { const arm = box(6, 6, 26, vmSk, 9, -14, -6); arm.renderOrder = 999; arm.rotation.x = .25; vm.add(arm); }
 
     // cielo
@@ -334,6 +335,16 @@
       S.shops.forEach(sh => {
         const g = new THREE.Group(); g.position.set(sh.x, 0, sh.y); g.rotation.y = -sh.face;
         const tcol = S.TEAMS[sh.team].col, items = sh.kind === 'items';
+        if (sh.kind === 'furn') {
+          g.add(box(52, 5, 52, new THREE.MeshLambertMaterial({ map: T.stone }), 0, 2.5, 0));
+          g.add(box(44, 34, 40, new THREE.MeshLambertMaterial({ map: T.stone, color: 0x9a9a9a }), 0, 22, 0));
+          g.add(box(14, 30, 14, new THREE.MeshLambertMaterial({ map: T.stone, color: 0x6e6e6e }), -10, 55, 0));
+          const mouth = box(2, 16, 22, new THREE.MeshBasicMaterial({ color: 0xff7a1a }), 22.2, 16, 0); g.add(mouth);
+          g.add(box(2, 6, 26, lam('fdark', { color: 0x1a1a1a }), 22.4, 30, 0));
+          const fl = new THREE.PointLight(0xff7a2a, 1.4, 160, 1.6); fl.position.set(30, 16, 0); g.add(fl);
+          const smoke = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 260, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide })); smoke.position.y = 180; g.add(smoke);
+          world.add(g); return;
+        }
         g.add(box(52, 5, 52, new THREE.MeshLambertMaterial({ map: T.stone }), 0, 2.5, 0));
         g.add(box(46, 28, 46, new THREE.MeshLambertMaterial({ map: items ? T.planks : T.stone, color: items ? 0xffffff : 0xb9a8e8 }), 0, 19, 0));
         const roof = new THREE.Mesh(new THREE.ConeGeometry(40, 24, 4), new THREE.MeshLambertMaterial({ color: items ? tcol : 0x7a3fd0, map: T.wool }));
@@ -353,7 +364,15 @@
         const gem = new THREE.Mesh(new THREE.OctahedronGeometry(20), new THREE.MeshLambertMaterial({ color: t.col, emissive: t.col, emissiveIntensity: .55, flatShading: true }));
         gem.scale.y = 1.5; gem.position.y = 44; g.add(gem);
         const rub = new THREE.Group(); [[-8, 4], [9, -6], [2, 10]].forEach(r => rub.add(box(9, 6, 9, new THREE.MeshLambertMaterial({ map: T.stone, color: 0x777777 }), r[0], 10, r[1]))); rub.visible = false; g.add(rub);
-        world.add(g); return { g, gem, rub };
+        const stands = [0, 1, 2, 3].map(k => {
+          const a = k * Math.PI / 2 + Math.PI / 4, sg = new THREE.Group(); sg.position.set(Math.cos(a) * 64, 0, Math.sin(a) * 64);
+          sg.add(box(12, 22, 12, new THREE.MeshLambertMaterial({ map: T.stone, color: 0xb8b8c8 }), 0, 11, 0), box(18, 4, 18, new THREE.MeshLambertMaterial({ map: T.obs }), 0, 24, 0));
+          const crys = new THREE.Mesh(new THREE.OctahedronGeometry(6), new THREE.MeshBasicMaterial({ color: 0xfff0a0 })); crys.position.y = 34; sg.add(crys);
+          const ing = box(9, 4, 5, new THREE.MeshLambertMaterial({ color: 0xb06cff, emissive: 0x7a2cff, emissiveIntensity: 1 }), 0, 28, 0); ing.visible = false; sg.add(ing);
+          const light = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 140, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide })); light.position.y = 90; sg.add(light);
+          sg.visible = false; g.add(sg); return { sg, crys, ing, light };
+        });
+        world.add(g); return { g, gem, rub, stands };
       });
     }
 
@@ -396,7 +415,7 @@
         camera.lookAt(px + Math.cos(a) * cp * 100, py + Math.sin(p) * 100, pz + Math.sin(a) * cp * 100);
         const hk = S.held || ('w:' + me.wep);
         if (vmSkin !== (me.skin | 0)) { vmSkin = me.skin | 0; vmSk.color.set(SKINS[vmSkin % SKINS.length].tone); }
-        if (vmWep !== hk) { while (vmHold.children.length) vmHold.remove(vmHold.children[0]); const w = heldMesh(hk, S); w.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.depthTest = false; o.renderOrder = 999; } }); vmHold.add(w); vmWep = hk; }
+        if (vmWep !== hk) { while (vmHold.children.length) vmHold.remove(vmHold.children[0]); const w = heldMesh(hk, S); w.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); } }); vmHold.add(w); vmWep = hk; }
         const wd = (hk.indexOf('w:') === 0) ? S.WEP[hk.slice(2)] : null, sw = me.cd > 0 ? Math.min(1, me.cd * 4) : 0;
         vmHold.scale.setScalar(.55); vmHold.position.set(7, -8, -14 + sw * (wd && wd.melee ? 4 : 2));
         vmHold.rotation.set(wd && wd.melee ? -sw * .9 : 0, Math.PI / 2 + .1, wd && wd.melee ? 0 : 0);
@@ -430,6 +449,11 @@
       S.teams.forEach((tm, i) => {
         const o = dyn.cores[i], alive = tm.core.alive;
         o.gem.visible = alive; o.rub.visible = !alive;
+        o.stands.forEach((st, k) => {
+          st.sg.visible = !!tm.standsOn; if (!tm.standsOn) return;
+          const full = !!((tm.fmask | 0) & (1 << k)); st.ing.visible = full; st.crys.visible = !full;
+          st.crys.rotation.y = t * 2 + k; st.crys.position.y = 34 + Math.sin(t * 3 + k) * 2.5; st.light.material.opacity = full ? .12 : .3 + Math.sin(t * 4 + k) * .12;
+        });
         if (alive) { o.gem.rotation.y = t * 1.2 + i; o.gem.position.y = 44 + Math.sin(t * 2.4 + i) * 3; }
       });
 
@@ -517,6 +541,7 @@
       const used = new Set();
       for (const e of S.ents) {
         if (!e.alive) continue;
+        if (e.invisT > 0 && e.team !== me.team) continue;
         used.add(e.id);
         let o = dyn.ents.get(e.id);
         if (o && o.skin !== ((e.skin | 0) % SKINS.length)) { world.remove(o.g); dyn.ents.delete(e.id); o = null; }
@@ -570,6 +595,7 @@
       pm.count = np; pm.instanceMatrix.needsUpdate = true; if (pm.instanceColor) pm.instanceColor.needsUpdate = true;
 
       renderer.render(scene, camera);
+      if (first) { vmCam.fov = camera.fov; vmCam.aspect = camera.aspect; vmCam.updateProjectionMatrix(); renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; }
     }
     function WEPMELEE(S, k) { const w = S.WEP[k]; return !!(w && w.melee); }
 
