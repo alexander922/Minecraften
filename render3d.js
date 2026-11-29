@@ -384,7 +384,7 @@
       const sx = (Math.random() - .5) * shakeT, sz = (Math.random() - .5) * shakeT;
       if (first) {
         const a = me.ang, p = S.pitch || 0, cp = Math.cos(p);
-        const px = me.x + sx * .3, py = 46 + (S.jy || 0) - (me.fall || 0) * 240, pz = me.y + sz * .3;
+        const px = me.x + sx * .3, py = 46 + (me.zv || 0) + (S.jy || 0) - (me.fall || 0) * 240, pz = me.y + sz * .3;
         camera.position.set(px, py, pz);
         camera.lookAt(px + Math.cos(a) * cp * 100, py + Math.sin(p) * 100, pz + Math.sin(a) * cp * 100);
         const hk = S.held || ('w:' + me.wep);
@@ -394,8 +394,9 @@
         vmHold.scale.setScalar(.55); vmHold.position.set(7, -8, -14 + sw * (wd && wd.melee ? 4 : 2));
         vmHold.rotation.set(wd && wd.melee ? -sw * .9 : 0, Math.PI / 2 + .1, wd && wd.melee ? 0 : 0);
       } else {
-        camera.position.set(S.cam.x + sx, 10 + Math.sin(tilt) * dist, S.cam.y + Math.cos(tilt) * dist + sz);
-        camera.lookAt(S.cam.x + sx, 10, S.cam.y + sz);
+        const zc = (me && me.zv) || 0;
+        camera.position.set(S.cam.x + sx, 10 + zc + Math.sin(tilt) * dist, S.cam.y + Math.cos(tilt) * dist + sz);
+        camera.lookAt(S.cam.x + sx, 10 + zc, S.cam.y + sz);
       }
       camera.updateMatrixWorld();
 
@@ -447,14 +448,14 @@
       const seen = new Set();
       for (const b of S.blocks.values()) {
         const k = b.gx + ',' + b.gy; seen.add(k);
-        const ups = b.up || [], sig = b.type + (b.floor ? 'f' : '') + b.team + '|' + ups.map(u => u.type).join();
+        const ups = b.up || [], sig = b.type + (b.floor ? 'f' : '') + b.team + (b.h || 0) + '|' + ups.map(u => u.type).join();
         let m = dyn.blocks.get(k);
         if (!m || m.sig !== sig) {
           if (m) m.meshes.forEach(x => world.remove(x));
           const meshes = [], cx = b.gx * CELL + CELL / 2, cz = b.gy * CELL + CELL / 2;
           const lvl = [b].concat(ups);
           lvl.forEach((lv, i) => {
-            const h = b.floor ? 5 : CELL, y = b.floor ? 1 : h / 2 + i * CELL;
+            const h = b.floor ? 5 : CELL, y = b.floor ? 1 + (b.h || 0) : h / 2 + i * CELL;
             const mesh = box(CELL - .4, h, CELL - .4, blockMesh({ type: lv.type, floor: b.floor, team: lv.team != null ? lv.team : b.team }, S), cx, y, cz);
             world.add(mesh); meshes.push(mesh);
           });
@@ -519,7 +520,7 @@
         o.legL.rotation.z = sw; o.legR.rotation.z = -sw;
         o.body.position.y = mv > .3 ? Math.abs(Math.sin(o.ph)) * 1.6 : 0;
         o.g.visible = true;
-        o.g.position.set(e.x, -(e.fall || 0) * 240 + (e === me ? (S.jy || 0) : 0), e.y);
+        o.g.position.set(e.x, (e.zv || 0) - (e.fall || 0) * 240 + (e === me ? (S.jy || 0) : 0), e.y);
         o.g.rotation.y = -e.ang; o.g.rotation.z = (e.fall || 0) * 2.5;
         if (o.wep !== e.wep) { while (o.hold.children.length) o.hold.remove(o.hold.children[0]); o.hold.add(weaponMesh(e.wep)); o.wep = e.wep; }
         const swing = e.cd > 0 ? Math.min(1, e.cd * 5) : 0;
@@ -541,7 +542,7 @@
         const bz = b.k === 'bazooka' ? 1 : b.k === 'egg' ? 2 : 0;
         const o = pooled(dyn.bul, n++, () => ({ g: new THREE.Group() }));
         if (o.bz !== bz) { while (o.g.children.length) o.g.remove(o.g.children[0]); o.bz = bz; o.g.add(bz === 2 ? box(9, 12, 9, lam('egg3', { color: 0xf4efe3, emissive: 0x555555 }), 0, 0, 0) : bz ? box(22, 8, 8, lam('rk', { color: 0xff8a1a, emissive: 0xaa4400 }), 0, 0, 0) : box(9, 3, 3, new THREE.MeshBasicMaterial({ color: 0xfff2a0 }), 0, 0, 0)); }
-        o.g.visible = true; o.g.position.set(b.x, 22, b.y); o.g.rotation.y = -Math.atan2(b.vy || 0, b.vx || 1); if (bz === 2) o.g.rotation.x = t * 9;
+        o.g.visible = true; o.g.position.set(b.x, 22 + (b.z || 0), b.y); o.g.rotation.y = -Math.atan2(b.vy || 0, b.vx || 1); if (bz === 2) o.g.rotation.x = t * 9;
       }
       hideFrom(dyn.bul, n);
 

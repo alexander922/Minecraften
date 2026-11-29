@@ -183,7 +183,7 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
     <button class="go" id="bResume" style="display:none">⏵ Riprendi la partita</button>
     <button class="pbtn" id="bSettings" style="width:100%;margin-top:6px">⚙️ Impostazioni (audio, controlli, grafica, skin)</button>
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 7 · impostazioni, audio, skin</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:4px">versione 8 · ponte alzato, partita veloce</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -196,6 +196,8 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
       </div>
       <div id="onHome" style="display:none">
         <div id="onWho"></div>
+        <button class="go" id="bQuick" style="margin:8px 0 0">⚡ Partita veloce online (con altri giocatori)</button>
+        <div class="sub" style="margin:4px 0 0">Ti unisce a una partita pubblica con la modalità scelta sopra; dopo pochi secondi i posti liberi diventano bot.</div>
         <div class="row"><button class="pbtn" id="bCreate">👥 Crea party</button><button class="pbtn" id="bLogout">Esci</button></div>
         <div class="row"><input id="inCode" placeholder="Codice party" maxlength="5" autocapitalize="characters"><button class="pbtn" id="bJoin">Entra</button></div>
       </div>
@@ -230,9 +232,9 @@ body.touch #hotbar{left:calc(8px + var(--sal));transform:none;bottom:calc(8px + 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=7"></script>
-<script src="render3d.js?v=7"></script>
-<script src="audio.js?v=7"></script>
+<script src="vendor/three.min.js?v=8"></script>
+<script src="render3d.js?v=8"></script>
+<script src="audio.js?v=8"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -345,11 +347,13 @@ function baseWalkable(x, y) {
   for (const b of bridges) if (distSeg(x, y, b.ax, b.ay, b.bx, b.by) < b.w / 2) return true;
   return false;
 }
-function walkable(x, y) {
-  if (baseWalkable(x, y)) return true;
-  if (blocks.size) { const b = blocks.get(cellKey(x, y)); if (b && b.floor) return true; }
-  return false;
+const STEP = 14;
+function supportH(x, y) { // altezza del suolo in (x,y): -1 = vuoto
+  let h = baseWalkable(x, y) ? 0 : -1;
+  if (blocks.size) { const b = blocks.get(cellKey(x, y)); if (b && b.floor) { const bh = b.h || 0; if (bh > h) h = bh; } }
+  return h;
 }
+function walkable(x, y) { return supportH(x, y) >= 0; }
 // ostacoli: edifici dei negozi, nuclei, muri di blocchi
 function solidAt(x, y, r) {
   for (const sh of shops) if (Math.hypot(x - sh.x, y - sh.y) < 30 + r) return true;
@@ -400,7 +404,7 @@ function makeEnt(team, idx, isHuman) {
 function spawnEnt(e, keep) {
   const n = NODES[teams[e.team].node], a = rnd(0, TAU), r = rnd(70, 130);
   e.x = n.x + Math.cos(a) * r; e.y = n.y + Math.sin(a) * r;
-  e.hp = e.maxHp; e.alive = true; e.vx = e.vy = 0; e.fall = 0;
+  e.hp = e.maxHp; e.alive = true; e.vx = e.vy = 0; e.fall = 0; e.z = e.zv = e.vz = 0;
   if (!keep) {
     e.guns = { knife: true }; e.wep = 'knife'; e.res = { iron: 0, gold: 0, diamond: 0 };
     e.ponte = 0; e.apples = 0; e.tnt = 0; e.pots = 0; e.armor = 0; e.blk = { lana: 0, legno: 0, oss: 0 };
@@ -586,7 +590,7 @@ function nearShop(e) { for (const sh of shops) if (sh.team === e.team && Math.hy
 let shopSig = '', shopOpen = false;
 function relock() { setTimeout(() => { if (R3 && fps && running && !paused && !ended && !shopOpen && !invOpen && human && human.alive && document.pointerLockElement !== cv) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } }, 0); }
 function closeShop() { const was = shopOpen; shopOpen = false; $('#shop').style.display = 'none'; shopSig = ''; if (was) relock(); }
-function releaseMouse() { if (document.pointerLockElement === cv) { selfUnlock = true; document.exitPointerLock(); } }
+function releaseMouse() { clearButtons(); if (document.pointerLockElement === cv) { selfUnlock = true; document.exitPointerLock(); } }
 function openShop() { if (human && human.alive && nearShop(human)) { releaseMouse(); shopOpen = true; $('#shop').style.display = 'block'; shopSig = ''; renderShop(); } }
 function costTxt(c) { const k = Object.keys(c); return k.length ? k.map(x => c[x] + ' ' + RESN[x]).join(' + ') : '—'; }
 function renderShop() {
@@ -620,8 +624,9 @@ function renderShop() {
 /* ---------- movimento ---------- */
 function walk(e, vx, vy, dt) {
   const nx = e.x + vx * dt, ny = e.y + vy * dt;
-  const canStep = (x, y) => walkable(x, y) && !solidAt(x, y, 12);
-  if (!walkable(e.x, e.y) || solidAt(e.x, e.y, 12) || canStep(nx, ny)) { e.x = nx; e.y = ny; }
+  const zz = e.z || 0;
+  const canStep = (x, y) => { const sh = supportH(x, y); return sh >= 0 && sh <= zz + STEP && !solidAt(x, y, 12); };
+  if (supportH(e.x, e.y) < 0 || solidAt(e.x, e.y, 12) || canStep(nx, ny)) { e.x = nx; e.y = ny; }
   else if (canStep(nx, e.y)) e.x = nx;
   else if (canStep(e.x, ny)) e.y = ny;
 }
@@ -631,21 +636,27 @@ function placeBridge(e) {
   if (e.bcd > 0) return;
   if (e.ponte <= 0) { e.bcd = .6; fl(e, '🥚 Serve un Uovo Ponte (negozio)'); return; }
   e.ponte--; e.bcd = .35; SFX('egg', e.x, e.y, .9);
-  const a = e.ang;
-  bul.push({ x: e.x + Math.cos(a) * 20, y: e.y + Math.sin(a) * 20, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, dmg: 0, team: e.team, owner: e, life: 1.15, k: 'egg', lc: '' });
+  const a = e.ang, sl = Math.max(-.2, Math.min(.42, Math.tan(e.pitch || 0)));
+  bul.push({ x: e.x + Math.cos(a) * 20, y: e.y + Math.sin(a) * 20, z: e.z || 0, sl, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, dmg: 0, team: e.team, owner: e, life: 1.7, k: 'egg', lc: '', air: false });
 }
 function touchBlocks() { bver++; }
-function woolFloor(gx, gy, team) {
-  const key = gx + ',' + gy;
+function woolFloor(gx, gy, team, h) {
+  const key = gx + ',' + gy; h = h || 0;
   if (blocks.has(key) || blocks.size >= 700) return;
-  if (baseWalkable(gx * CELL + CELL / 2, gy * CELL + CELL / 2)) return; // sulle isole e sui ponti esistenti non serve
-  blocks.set(key, { gx, gy, type: 'lana', floor: true, hp: 25, team, up: [] }); touchBlocks();
+  if (h <= 0 && baseWalkable(gx * CELL + CELL / 2, gy * CELL + CELL / 2)) return; // a quota 0 sulle isole/ponti non serve
+  blocks.set(key, { gx, gy, type: 'lana', floor: true, hp: 25, team, up: [], h }); touchBlocks();
 }
-function eggTrail(b) {
+// l'uovo vola e lascia un ponte di lana che sale/scende secondo l'inclinazione; si ferma quando atterra su un'isola
+function eggStep(b, dt) {
+  const over = baseWalkable(b.x, b.y);
+  if (!over) b.air = true;
+  if (b.air && over) { b.sl = -.42; if (b.z <= 0) { b.life = 0; return; } } // zona isola: scende fino a terra e finisce
+  b.z = Math.max(0, b.z + Math.hypot(b.vx, b.vy) * b.sl * dt);
   const gx = Math.floor(b.x / CELL), gy = Math.floor(b.y / CELL), k = gx + ',' + gy;
   if (b.lc === k) return; b.lc = k;
-  woolFloor(gx, gy, b.team);
-  if (Math.abs(b.vx) > Math.abs(b.vy)) { woolFloor(gx, gy + 1, b.team); woolFloor(gx, gy - 1, b.team); } else { woolFloor(gx + 1, gy, b.team); woolFloor(gx - 1, gy, b.team); }
+  const h = Math.round(b.z / STEP) * STEP;
+  woolFloor(gx, gy, b.team, h);
+  if (Math.abs(b.vx) > Math.abs(b.vy)) { woolFloor(gx, gy + 1, b.team, h); woolFloor(gx, gy - 1, b.team, h); } else { woolFloor(gx + 1, gy, b.team, h); woolFloor(gx - 1, gy, b.team, h); }
 }
 function useApple(e) {
   if (e.apples <= 0 || e.acd > 0 || e.hp >= e.maxHp) return;
@@ -773,7 +784,7 @@ function readInput(e) {
 function humanControl(e, dt) {
   const i = readInput(e), k = spdMul(e);
   walk(e, i.mx * 150 * k, i.my * 150 * k, dt);
-  e.ang = i.ang;
+  e.ang = i.ang; e.pitch = (R3 && fps) ? pitch : 0;
   if (i.fire) fire(e);
 }
 function remoteControl(e, dt) {
@@ -783,7 +794,7 @@ function remoteControl(e, dt) {
   if (!i) return;
   const m = Math.hypot(i.mx, i.my), k = (m > 1 ? 1 / m : 1) * spdMul(e);
   walk(e, i.mx * k * 150, i.my * k * 150, dt);
-  e.ang = i.a;
+  e.ang = i.a; e.pitch = i.pt || 0;
   if (i.ws !== e.lastWs) { e.lastWs = i.ws; if (e.guns[i.w]) e.wep = i.w; }
   if (i.f) fire(e);
 }
@@ -947,7 +958,12 @@ function update(dt) {
     if (g > 0) { e.i2 -= dt; if (e.i2 <= 0) { e.i2 = 10 / g; e.res.gold++; } }
     if (g >= 2) { e.i3 -= dt; if (e.i3 <= 0) { e.i3 = 24 / (g - 1); e.res.diamond++; } }
     // vuoto
-    if (!walkable(e.x, e.y)) { e.fall += dt; if (e.fall > .5) { kill(e, 'void', null); continue; } } else e.fall = 0;
+    { const sh = supportH(e.x, e.y);
+      if (sh < 0) { e.fall += dt; if (e.fall > .5) { kill(e, 'void', null); continue; } }
+      else {
+        e.fall = 0; const z = e.z || 0;
+        if (z > sh + .5) { e.vz = (e.vz || 0) - 900 * dt; e.z = Math.max(sh, z + e.vz * dt); if (e.z <= sh) e.vz = 0; } else { e.z = sh; e.vz = 0; }
+      } }
     // lava
     if (volc.R > 0 && Math.hypot(e.x - C, e.y - C) < volc.R + e.r * .5) { kill(e, 'lava', null); continue; }
     // rigenerazione vicino al proprio nucleo
@@ -1010,7 +1026,7 @@ function update(dt) {
   // proiettili
   for (let i = bul.length - 1; i >= 0; i--) {
     const b = bul[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-    if (b.k === 'egg') { eggTrail(b); const eb = blocks.size ? blocks.get(cellKey(b.x, b.y)) : null; if ((eb && !eb.floor) || b.life <= 0) bul.splice(i, 1); continue; }
+    if (b.k === 'egg') { eggStep(b, dt); const eb = blocks.size ? blocks.get(cellKey(b.x, b.y)) : null; if ((eb && !eb.floor) || b.life <= 0) bul.splice(i, 1); continue; }
     let hit = false;
     const wb = blocks.size ? blocks.get(cellKey(b.x, b.y)) : null;
     if (wb && !wb.floor) { hit = true; if (b.k !== 'bazooka') hitBlock(wb, b.dmg); }
@@ -1097,7 +1113,7 @@ function draw3D() {
   for (const m of mobs) if (m.hp < 30) { const q = R3.project(m.x, m.y, 52); if (q.vis) hb(q.x, q.y, 26, m.hp / 30, '#e44'); }
   for (const e of ents) {
     if (!e.alive || (fps && e === human)) continue;
-    const q = R3.project(e.x, e.y, 66); if (!q.vis) continue;
+    const q = R3.project(e.x, e.y, 66 + (e.zv || 0)); if (!q.vis) continue;
     hb(q.x, q.y, 34, e.hp / e.maxHp, e.team === human.team ? '#7dff7d' : '#ff6b6b');
     lbl(e.name, q.x, q.y - 4, fs - 1, e === human ? '#fff6a8' : TEAMS[e.team].col);
   }
@@ -1258,18 +1274,27 @@ cv.addEventListener('pointerdown', ev => {
   s.el.style.display = 'block'; s.el.style.left = ev.clientX + 'px'; s.el.style.top = ev.clientY + 'px';
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
 });
+function syncButtons(ev) { // lo stato dei tasti viene sempre riallineato a ev.buttons: niente tasti "incastrati"
+  const bit = b => (b === 0 ? 1 : b === 2 ? 2 : 4);
+  mouse.down = !!(ev.buttons & bit(atkBtn())); mouse.right = !!(ev.buttons & bit(useBtn()));
+}
+function clearButtons() { mouse.down = false; mouse.right = false; }
 cv.addEventListener('pointermove', ev => {
+  if (ev.pointerType === 'mouse') syncButtons(ev);
   if (ev.pointerType === 'mouse' && R3 && fps && human && human.alive && !paused && (document.pointerLockElement === cv)) { const sn = .0012 + SET.sens / 50 * .0015; human.ang += (ev.movementX || 0) * sn; pitch = Math.max(-.8, Math.min(.8, pitch - (ev.movementY || 0) * sn * (SET.invY ? -1 : 1))); mouse.has = true; return; }
   if (ev.pointerType === 'mouse') { mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.has = true; return; }
   for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickMove(s, ev);
 });
 const up = ev => {
-  if (ev.pointerType === 'mouse') { if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; return; }
+  if (ev.pointerType === 'mouse') { syncButtons(ev); if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; return; }
   for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickEnd(s);
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+window.addEventListener('pointerup', ev => { if (ev.pointerType === 'mouse') { syncButtons(ev); if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; } }, true);
+window.addEventListener('mouseup', ev => { syncButtons(ev); if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; }, true);
+document.addEventListener('visibilitychange', clearButtons);
 cv.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('blur', () => { keys.clear(); mouse.down = false; mouse.right = false; });
+window.addEventListener('blur', () => { keys.clear(); clearButtons(); });
 window.addEventListener('wheel', ev => { if (paused || !human || shopOpen || invOpen) return; if (R3 && !fps && ev.target === cv && ev.ctrlKey) return; cycleSlot(ev.deltaY > 0 ? 1 : -1); }, { passive: true });
 window.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
@@ -1352,7 +1377,7 @@ function setView(f) { fps = f; document.body.classList.toggle('fps', f); if (!f 
 tap('#zView', () => { if (R3) setView(!fps); });
 { const bf = $('#bFire'); bf.addEventListener('pointerdown', ev => { touchFire = true; ev.preventDefault(); }); const bu = () => { touchFire = false; }; bf.addEventListener('pointerup', bu); bf.addEventListener('pointercancel', bu); bf.addEventListener('pointerleave', bu); }
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement !== cv) { mouse.down = false; if (!selfUnlock && running && !paused && !ended && fps && R3) showMenu(); selfUnlock = false; }
+  if (document.pointerLockElement !== cv) { clearButtons(); if (!selfUnlock && running && !paused && !ended && fps && R3) showMenu(); selfUnlock = false; }
 });
 tap('#zIn', () => { if (R3 && !fps) R3.zoomBy(1.2); });
 tap('#zOut', () => { if (R3 && !fps) R3.zoomBy(1 / 1.2); });
@@ -1415,7 +1440,7 @@ function rightClick() {
   useHeld();
 }
 let rtT = 0;
-function rightRepeat(dt) { rtT -= dt; if (mouse.right && rtT <= 0 && human && human.alive && held.indexOf('b:') === 0) { rtT = .16; useHeld(); } }
+function rightRepeat(dt) { rtT -= dt; if (mouse.right && rtT <= 0 && human && human.alive && !shopOpen && !invOpen && (!(R3 && fps) || document.pointerLockElement === cv) && held.indexOf('b:') === 0) { rtT = .24; useHeld(); } }
 function renderHotbar() {
   const e = human; if (!e) return;
   syncHeld(e);
@@ -1498,6 +1523,7 @@ function netInit() {
   $('#bLogin').addEventListener('click', login);
   $('#bSignup').addEventListener('click', signup);
   $('#bLogout').addEventListener('click', logout);
+  $('#bQuick').addEventListener('click', quickMatch);
   $('#bCreate').addEventListener('click', createParty);
   $('#bJoin').addEventListener('click', joinParty);
   $('#bStart').addEventListener('click', hostStart);
@@ -1556,6 +1582,12 @@ async function createParty() {
   sbMsg('Creo il party…');
   const { data, error } = await net.sb.rpc('minecraften_create_party', { p_mode: mode });
   if (error) return sbMsg(error.message);
+  sbMsg(''); await enterParty(data);
+}
+async function quickMatch() {
+  sbMsg('Cerco una partita online…');
+  const { data, error } = await net.sb.rpc('minecraften_quick_match', { p_mode: mode });
+  if (error) return sbMsg(errIt(error.message));
   sbMsg(''); await enterParty(data);
 }
 async function joinParty() {
@@ -1661,15 +1693,15 @@ function sendSnap() {
   for (const e of ents) if (e.human && e.pid) p[e.pid] = { r: [e.res.iron, e.res.gold, e.res.diamond], g: WORDER.map(k => (e.guns[k] ? 1 : 0)), pb: e.ponte, u: [e.up.hp, e.up.dmg, e.up.core], dm: e.dmgMul, ar: e.armor, ap: e.apples, tn: e.tnt, po: e.pots, bl: BLKK.map(k => e.blk[k]), bs: e.blkSel };
   const sn = {
     v: [volc.state, rd(volc.R)],
-    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0, e.skin | 0]),
+    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0, e.skin | 0, rd(e.z || 0)]),
     c: teams.map(t => [rd(t.core.hp), t.core.max, t.core.alive ? 1 : 0, t.gen, t.trap ? 1 : 0]),
     k: pk.map(q => [rd(q.x), rd(q.y), q.type === 'weapon' ? q.key : q.type, q.amt || 1]),
-    b: bul.map(q => [rd(q.x), rd(q.y), q.k === 'bazooka' ? 1 : q.k === 'egg' ? 2 : 0, rd(q.vx || 0), rd(q.vy || 0)]),
+    b: bul.map(q => [rd(q.x), rd(q.y), q.k === 'bazooka' ? 1 : q.k === 'egg' ? 2 : 0, rd(q.vx || 0), rd(q.vy || 0), rd(q.z || 0)]),
     m: mobs.map(q => [rd(q.x), rd(q.y), q.hp, q.hitT > 0 ? 1 : 0]),
     l: lucky.map(q => (q.alive ? 1 : 0)),
     br: bridges.slice(4).map(q => [rd(q.ax), rd(q.ay), rd(q.bx), rd(q.by)]),
     x: tnts.map(q => [rd(q.x), rd(q.y), +q.t.toFixed(1)]),
-    bk: ((net.snapN = (net.snapN || 0) + 1), net.lastBver !== bver || net.snapN % 30 === 0) ? (net.lastBver = bver, Array.from(blocks.values()).map(q => [q.gx, q.gy, BLKK.indexOf(q.type), q.floor ? 1 : 0, rd(q.hp), q.team, q.up.length ? q.up.flatMap(u => [BLKK.indexOf(u.type), rd(u.hp)]) : 0])) : undefined,
+    bk: ((net.snapN = (net.snapN || 0) + 1), net.lastBver !== bver || net.snapN % 30 === 0) ? (net.lastBver = bver, Array.from(blocks.values()).map(q => [q.gx, q.gy, BLKK.indexOf(q.type), q.floor ? 1 : 0, rd(q.hp), q.team, q.up.length ? q.up.flatMap(u => [BLKK.indexOf(u.type), rd(u.hp)]) : 0, q.h || 0])) : undefined,
     g: msgs.map(q => q.t), p, ev: net.ev.splice(0)
   };
   if (ended && net.endInfo) sn.end = net.endInfo;
@@ -1698,18 +1730,18 @@ function applySnap(s) {
     const h = !!a[11];
     if (e.human && !h) e.name += '🤖'; else if (!e.human && h) e.name = e.name.replace('🤖', '');
     e.human = h;
-    e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0; if (e !== human) e.skin = a[15] | 0;
+    e.tz = a[16] || 0; e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0; if (e !== human) e.skin = a[15] | 0;
   });
   s.c.forEach((c, i) => { const t = teams[i]; t.core.hp = c[0]; t.core.max = c[1]; t.core.alive = !!c[2]; t.gen = c[3]; t.trap = !!c[4]; });
   pk = s.k.map(q => ({ x: q[0], y: q[1], type: WEP[q[2]] ? 'weapon' : q[2], key: q[2], amt: q[3] }));
-  bul = s.b.map(q => ({ x: q[0], y: q[1], k: q[2] === 1 ? 'bazooka' : q[2] === 2 ? 'egg' : 'pistol', vx: q[3] || 0, vy: q[4] || 0 }));
+  bul = s.b.map(q => ({ x: q[0], y: q[1], k: q[2] === 1 ? 'bazooka' : q[2] === 2 ? 'egg' : 'pistol', vx: q[3] || 0, vy: q[4] || 0, z: q[5] || 0 }));
   mobs = s.m.map(q => ({ x: q[0], y: q[1], hp: q[2], hitT: q[3] ? .1 : 0, alive: true }));
   s.l.forEach((v, i) => { if (lucky[i]) lucky[i].alive = !!v; });
   bridges.length = 4;
   for (const q of s.br) bridges.push({ ax: q[0], ay: q[1], bx: q[2], by: q[3], w: 64, built: true });
   tnts = (s.x || []).map(q => ({ x: q[0], y: q[1], t: q[2], team: 0 }));
   if (s.bk) { blocks = new Map(); }
-  for (const q of s.bk || []) blocks.set(q[0] + ',' + q[1], { gx: q[0], gy: q[1], type: BLKK[q[2]] || 'lana', floor: !!q[3], hp: q[4], team: q[5], up: q[6] ? q[6].reduce((a, v, i) => (i % 2 ? (a[a.length - 1].hp = v) : a.push({ type: BLKK[v] || 'lana', hp: 1, team: q[5] }), a), []) : [] });
+  for (const q of s.bk || []) blocks.set(q[0] + ',' + q[1], { gx: q[0], gy: q[1], type: BLKK[q[2]] || 'lana', floor: !!q[3], hp: q[4], team: q[5], h: q[7] || 0, up: q[6] ? q[6].reduce((a, v, i) => (i % 2 ? (a[a.length - 1].hp = v) : a.push({ type: BLKK[v] || 'lana', hp: 1, team: q[5] }), a), []) : [] });
   msgs = s.g.map(t => ({ t: String(t).slice(0, 120), life: 5 }));
   const me = s.p && s.p[myId()];
   if (me && human) {
@@ -1733,8 +1765,8 @@ function clientSend(dt) {
   if (!human || !net.ch || net.inpT > 0) return;
   const i = readInput(human);
   human.ang = i.ang;
-  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, sk: SET.skin | 0, c: cmdQ.splice(0, 6) };
-  const key = [p.mx, p.my, p.a, p.f, p.w, p.ws].join(), now = performance.now();
+  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, pt: (R3 && fps) ? Math.round(pitch * 50) / 50 : 0, f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, sk: SET.skin | 0, c: cmdQ.splice(0, 6) };
+  const key = [p.mx, p.my, p.a, p.pt, p.f, p.w, p.ws].join(), now = performance.now();
   if (p.c.length || key !== net.lastKey || now - net.lastSendT > 300) {
     net.lastKey = key; net.lastSendT = now; net.inpT = .11;
     net.ch.send({ type: 'broadcast', event: 'inp', payload: p });
@@ -1760,6 +1792,7 @@ function clientFrame(dt) {
   sfxClient();
   clientSend(dt);
   const k = Math.min(1, dt * 14);
+  for (const e of ents) { if (e.tz !== undefined) e.z = e.tz; e.zv = (e.zv || 0) + ((e.z || 0) - (e.zv || 0)) * k; }
   for (const e of ents) if (e.tx !== undefined) {
     if (!e.seen || !e.alive) { e.x = e.tx; e.y = e.ty; e.seen = true; }
     else { e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; }
@@ -1776,7 +1809,7 @@ function onInp(p) {
   const e = ents.find(x => x.pid === p.u && x.remote);
   if (!e) return;
   const n = v => (Number.isFinite(v) ? v : 0), c = v => Math.max(-1, Math.min(1, n(v)));
-  e.inp = { mx: c(p.mx), my: c(p.my), a: n(p.a), f: p.f ? 1 : 0, w: String(p.w), ws: n(p.ws) };
+  e.inp = { mx: c(p.mx), my: c(p.my), a: n(p.a), pt: Math.max(-.8, Math.min(.8, n(p.pt))), f: p.f ? 1 : 0, w: String(p.w), ws: n(p.ws) };
   if (Number.isInteger(p.sk) && p.sk >= 0 && p.sk < 8) e.skin = p.sk;
   if (Array.isArray(p.c)) for (const c of p.c.slice(0, 6)) if (typeof c === 'string' && /^(egg|apple|tnt|pot|blk|sel:(lana|legno|oss))$/.test(c) && e.cmds.length < 12) e.cmds.push(c);
   e.lastInp = time;
@@ -1822,7 +1855,7 @@ newGame(1); paused = true; $('#menu').classList.add('on'); $('#end').classList.r
 requestAnimationFrame(frame);
 
 if (window.__MK_TEST) window.__MK = { newGame, update, draw, updateHud, state: () => ({ ents, teams, mobs, pk, bul, volc, bridges, time, ended, human }), setPaused: v => { paused = v; }, buy, cost, fire,
-  blocks: () => blocks, bver: () => bver, tnts: () => tnts, hurt, useItem, placeBlock, hitBlock, explodeTnt, cellKey, buyable, solidAt, doUse, net, keys, startNet, kill, equip, placeBridge, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
+  blocks: () => blocks, bver: () => bver, tnts: () => tnts, hurt, useItem, placeBlock, hitBlock, explodeTnt, cellKey, buyable, solidAt, doUse, net, keys, startNet, kill, equip, placeBridge, walk, supportH, toggleInv, renderInv, renderHotbar, onSnap, onInp, onBuy, clientFrame, hostTick, doBuy, setRunning: v => { running = v; }, nearShop, shops: () => shops };
 })();
 </script>
 </body>

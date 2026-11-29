@@ -233,3 +233,52 @@ create policy minecraften_party_channel_write on realtime.messages
     and exists (select 1 from public.minecraften_party_members m
                 where m.user_id = auth.uid()
                   and realtime.topic() = 'minecraften:party:' || m.party_id::text));
+
+
+-- ============ PARTITA VELOCE (matchmaking pubblico) ============
+alter table public.minecraften_parties add column if not exists is_public boolean not null default false;
+
+create or replace function public.minecraften_quick_match(p_mode int default 4)
+returns public.minecraften_parties language plpgsql security definer set search_path = public as $$
+declare
+  v_party public.minecraften_parties; v_code text; v_try int := 0; v_mode int;
+  v_chars text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+begin
+  if auth.uid() is null then raise exception 'Devi accedere'; end if;
+  if not exists (select 1 from public.minecraften_profiles where id = auth.uid()) then
+    raise exception 'Profilo Minecraften mancante: registrati da Minecraften';
+  end if;
+  v_mode := greatest(1, least(4, coalesce(p_mode, 4)));
+  perform public.minecraften_leave_party();
+  delete from public.minecraften_parties where created_at < now() - interval '1 day';
+  select p.* into v_party from public.minecraften_parties p
+   where p.is_public and p.status = 'waiting' and p.mode = v_mode
+     and p.created_at > now() - interval '75 seconds'
+     and (select count(*) from public.minecraften_party_members m where m.party_id = p.id) < p.max_players
+   order by p.created_at
+   limit 1 for update skip locked;
+  if found then
+    insert into public.minecraften_party_members (party_id, user_id) values (v_party.id, auth.uid());
+    return v_party;
+  end if;
+  loop
+    v_code := '';
+    for i in 1..5 loop
+      v_code := v_code || substr(v_chars, 1 + floor(random() * length(v_chars))::int, 1);
+    end loop;
+    begin
+      insert into public.minecraften_parties (code, host_id, mode, is_public, fill_bots_at)
+      values (v_code, auth.uid(), v_mode, true, now() + interval '25 seconds')
+      returning * into v_party;
+      exit;
+    exception when unique_violation then
+      v_try := v_try + 1;
+      if v_try > 10 then raise; end if;
+    end;
+  end loop;
+  insert into public.minecraften_party_members (party_id, user_id) values (v_party.id, auth.uid());
+  return v_party;
+end $$;
+
+revoke execute on function public.minecraften_quick_match(int) from public, anon;
+grant execute on function public.minecraften_quick_match(int) to authenticated;

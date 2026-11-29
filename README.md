@@ -44,3 +44,9 @@ Chi crea il party fa da host: la partita viene simulata da lui, quindi un host d
 Il codice e il design di gioco sono **CC0 1.0 Universal** (pubblico dominio): vedi [LICENSE](LICENSE).
 Usa [three.js](https://threejs.org) r158 (licenza MIT, `vendor/three.LICENSE`) e [supabase-js](https://github.com/supabase/supabase-js) (MIT).
 Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.
+
+
+## Novità v8
+- **Partita veloce** online (matchmaking pubblico per modalità, bot dopo 25 s).
+- **Uovo Ponte alzato**: il ponte sale/scende secondo dove guardi e finisce quando l'uovo atterra su un'isola.
+- Fix dei tasti del mouse incastrati (blocchi piazzati da soli).
