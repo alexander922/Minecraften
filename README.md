@@ -63,3 +63,8 @@ Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.
 - **Auto** sulle mappe Ghiacciaio (2) e Deserto (4): tasto `G` (o 🚗 su touch) per salire/scendere; guidando investi i nemici. L'auto prende la skin di chi la guida e la tiene finché non la usa un altro.
 - **Profilo online**: uccisioni, vittorie e punti si accumulano (non si consumano) nelle partite online e sbloccano **skin di auto e armi** (menu 🎨 Personalizza). Le regole di sblocco sono verificate dal database.
 - **Menu rinnovato**: mappe a schede, profilo, accessi rapidi.
+
+## Novità v11
+- Tasto **F rimosso**: negozio, fornace e auto si usano con il clic "usa" (sinistro di default). Auto: clic o `G` per salire/scendere (corretto anche per chi gioca online).
+- **Icone pixel-art** per armi, blocchi, pozioni, lingotti e potenziamenti in negozio, hotbar e inventario.
+- **Personaggi**: gambe con articolazione all'anca, due braccia che oscillano, inclinazione in corsa, respiro, contraccolpo ai colpi e animazione di caduta alla morte.

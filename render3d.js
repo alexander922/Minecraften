@@ -190,12 +190,16 @@
     };
     const side = new THREE.MeshLambertMaterial({ color: sk.side, map: T.skin });
     const headMats = [new THREE.MeshLambertMaterial({ map: faceTex(skinId) }), side, side, mats.skin, side, side];
-    const legL = box(8, 13, 8, mats.legs, 0, 6.5, -5), legR = box(8, 13, 8, mats.legs, 0, 6.5, 5);
+    const bootM = L('boot', 0x23232b);
+    const mkLeg = z => { const lg = new THREE.Group(); lg.position.set(0, 13, z); lg.add(box(8, 11, 8, mats.legs, 0, -5.5, 0), box(10, 3, 9, bootM, 1, -11.5, 0)); return lg; };
+    const legL = mkLeg(-5), legR = mkLeg(5);
     const torso = box(10, 22, 20, mats.body, 0, 24, 0);
+    const belt = box(10.4, 2, 20.4, L('belt', 0x3b2a1a), 0, 14.5, 0);
     const head = new THREE.Mesh(BOXG, headMats); head.scale.set(15, 15, 15); head.position.set(1, 43, 0);
-    const armL = box(7, 7, 7, mats.skin, 0, 27, -13.5);
+    const armL = new THREE.Group(); armL.position.set(1, 31, -13.5);
+    armL.add(box(7, 14, 7, mats.skin, 0, -6, 0), box(7.6, 6, 7.6, mats.body, 0, -1.5, 0));
     const arm = new THREE.Group(); arm.position.set(4, 27, 13);
-    arm.add(box(15, 7, 7, mats.skin, 6, 0, 0));
+    arm.add(box(15, 7, 7, mats.skin, 6, 0, 0), box(7.6, 7.6, 7.6, mats.body, 1, 0, 0));
     const hold = new THREE.Group(); hold.position.set(13, 0, 0); arm.add(hold);
     const helmet = box(17, 6, 17, lam('arm1', { color: 0xc9ccd1 }), 1, 49, 0), chest = box(11.5, 12, 21.5, lam('arm1', { color: 0xc9ccd1 }), 0, 28, 0);
     helmet.visible = chest.visible = false;
@@ -203,10 +207,10 @@
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = .6;
     const shield = new THREE.Mesh(new THREE.SphereGeometry(26, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false }));
     shield.position.y = 26; shield.visible = false;
-    const body = new THREE.Group(); body.add(legL, legR, torso, head, armL, arm, helmet, chest);
+    const body = new THREE.Group(); body.add(legL, legR, torso, belt, head, armL, arm, helmet, chest);
     sk.acc(body, L);
     g.add(shadow, body, shield);
-    return { g, body, mats, headMats, side, legL, legR, arm, hold, helmet, chest, shield, wep: '', armor: -1, lx: null, ly: null, ph: 0, skin: skinId };
+    return { g, body, head, torso, armL, mats, headMats, side, legL, legR, arm, hold, helmet, chest, shield, wep: '', armor: -1, lx: null, ly: null, ph: 0, skin: skinId };
   }
   function makeZombie() {
     const g = new THREE.Group();
@@ -259,7 +263,7 @@
     const world = new THREE.Group(); scene.add(world);
     const built = { static: false };
     const dyn = {
-      ents: new Map(), mobs: [], pk: [], bul: [], tnt: [], bridges: [], blocks: new Map(), rings: [], cores: [], lucky: [], bombs: [], cars: new Map()
+      ents: new Map(), mobs: [], pk: [], bul: [], tnt: [], bridges: [], blocks: new Map(), rings: [], cores: [], lucky: [], bombs: [], cars: new Map(), dying: []
     };
     function makeCar(name) {
       const g = new THREE.Group(), L = c => new THREE.MeshLambertMaterial(c), B = (w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z);
@@ -569,14 +573,19 @@
         const mv = o.lx == null ? 0 : Math.hypot(e.x - o.lx, e.y - o.ly); o.lx = e.x; o.ly = e.y;
         if (mv > .3) o.ph += Math.min(mv, 8) * .22;
         const sw = mv > .3 ? Math.sin(o.ph) * .8 : 0;
-        o.legL.rotation.z = sw; o.legR.rotation.z = -sw;
-        o.body.position.y = mv > .3 ? Math.abs(Math.sin(o.ph)) * 1.6 : 0;
+        const run = Math.min(1, mv / 3.2);
+        o.legL.rotation.z = sw * (.6 + run * .4); o.legR.rotation.z = -sw * (.6 + run * .4);
+        o.armL.rotation.z = -sw * .9 + .05;
+        o.body.position.y = mv > .3 ? Math.abs(Math.sin(o.ph)) * 1.8 : Math.sin(t * 2 + e.id) * .35;
+        o.body.rotation.z = (mv > .3 ? -.05 - run * .07 : 0) + (e.hitT > 0 ? .28 * Math.min(1, e.hitT / .15) : 0);
+        o.head.rotation.z = Math.max(-.6, Math.min(.6, (e.pitch || 0) * .7)) - (e.hitT > 0 ? .2 : 0);
+        o.torso.scale.y = 1 + Math.sin(t * 2.2 + e.id) * .012;
         o.g.visible = true;
         o.g.position.set(e.x, (e.zv || 0) - (e.fall || 0) * 240 + (e === me ? (S.jy || 0) : 0), e.y);
         o.g.rotation.y = -e.ang; o.g.rotation.z = (e.fall || 0) * 2.5;
         if (o.wep !== e.wep + '|' + (e.wskin | 0)) { while (o.hold.children.length) o.hold.remove(o.hold.children[0]); o.hold.add(skinWeapon(weaponMesh(e.wep), (S.WEP_SKINS || [])[e.wskin | 0])); o.wep = e.wep + '|' + (e.wskin | 0); }
         const swing = e.cd > 0 ? Math.min(1, e.cd * 5) : 0;
-        o.arm.rotation.z = (WEPMELEE(S, e.wep) ? -swing * 1.1 : swing * .15) + 0; o.arm.rotation.y = 0;
+        o.arm.rotation.z = (WEPMELEE(S, e.wep) ? -swing * 1.5 + .1 : swing * .22 + sw * .08) + (e.pitch || 0) * (WEPMELEE(S, e.wep) ? 0 : .7); o.arm.rotation.y = WEPMELEE(S, e.wep) ? -swing * .5 : 0;
         if ((e.armor || 0) !== o.armor) {
           o.armor = e.armor || 0; o.helmet.visible = o.chest.visible = o.armor > 0;
           if (o.armor > 0) { const c = o.armor === 1 ? 0xc9ccd1 : o.armor === 2 ? 0xffd24d : 0x4de8e0; o.helmet.material = o.chest.material = lam('ar' + o.armor, { color: c, emissive: o.armor === 3 ? 0x0a5a58 : 0 }); }
@@ -586,7 +595,17 @@
         o.shield.visible = e.inv > 0;
         if (first && e === me) o.g.visible = false;
       }
-      for (const [id, o] of Array.from(dyn.ents)) if (!used.has(id)) { world.remove(o.g); dyn.ents.delete(id); }
+      for (const [id, o] of Array.from(dyn.ents)) if (!used.has(id)) {
+        const de = S.ents.find(x => x.id === id);
+        if (de && !de.alive) { dyn.dying.push({ g: o.g, t: 0, o }); } else world.remove(o.g);
+        dyn.ents.delete(id);
+      }
+      for (let i = dyn.dying.length - 1; i >= 0; i--) {
+        const d = dyn.dying[i]; d.t += dt; const k = Math.min(1, d.t / .55);
+        d.g.rotation.z = k * k * 1.45; d.o.body.rotation.z = 0; d.g.position.y -= dt * 4;
+        d.o.shield.visible = false;
+        if (d.t > 1.1) { world.remove(d.g); dyn.dying.splice(i, 1); }
+      }
 
       // auto
       { const seen = new Set();

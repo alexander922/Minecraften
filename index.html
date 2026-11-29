@@ -127,6 +127,7 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
 .cs.sel{border-color:#7dff7d;background:#1f4a3a}.cs.lock{opacity:.5;cursor:not-allowed}
 .cs canvas{width:100%;height:54px;border-radius:6px;background:#0c1630;margin-bottom:4px}
 .cs small{display:block;opacity:.75;margin-top:2px}
+.pxi{image-rendering:pixelated;width:1.7em;height:1.7em;vertical-align:middle;display:inline-block}.slot .pxi{width:78%;height:78%;margin-top:6%}.it .ic .pxi{width:1.35em;height:1.35em}.invres .pxi,.it span .pxi{width:1.15em;height:1.15em;margin-right:3px}
 .shcat{margin:10px 0 2px;font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
 #hotbar{flex-wrap:wrap;justify-content:center;max-width:94vw}
 </style>
@@ -143,7 +144,7 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
 <div id="log" class="hud"></div>
 <div id="banner" class="hud"></div>
 <div id="respawn" class="hud"></div>
-<div id="hint" class="hud">WASD muovi · Spazio salta · Mouse guarda · Clic sx attacca · Clic dx usa/apri negozio · 1-9 o rotella oggetti · E inventario · F negozio · C visuale</div>
+<div id="hint" class="hud">WASD muovi · Spazio salta · Mouse guarda · Clic sx attacca · Clic dx usa/apri negozio/auto · 1-9 o rotella oggetti · E inventario · G auto · C visuale</div>
 <div id="mmw"><canvas id="mm"></canvas></div>
 <div class="stick" id="stickL"><i></i></div>
 <div class="stick" id="stickR"><i></i></div>
@@ -221,7 +222,7 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
     <div class="mgrid"><button class="pbtn" id="bCust">🎨 Personalizza (auto, armi)</button><button class="pbtn" id="bSettings">⚙️ Impostazioni</button></div>
     <div id="gfxState" class="sub" style="text-align:center;margin-top:6px"></div>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 10 · auto, skin sbloccabili, menu nuovo</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 11 · clic per usare, icone, animazioni</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -270,9 +271,9 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=10"></script>
-<script src="render3d.js?v=10"></script>
-<script src="audio.js?v=10"></script>
+<script src="vendor/three.min.js?v=11"></script>
+<script src="render3d.js?v=11"></script>
+<script src="audio.js?v=11"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -281,9 +282,9 @@ const $ = s => document.querySelector(s);
 const cv = $('#c'), ctx = cv.getContext('2d');
 const mmc = $('#mm'), mctx = mmc.getContext('2d');
 /* ---------- impostazioni ---------- */
-const KACT = [['fwd', 'Avanti'], ['back', 'Indietro'], ['left', 'Sinistra'], ['right', 'Destra'], ['jump', 'Salta'], ['inv', 'Inventario'], ['use', 'Negozio / interagisci'], ['view', 'Cambia visuale'], ['car', 'Entra/esci dall\'auto']];
+const KACT = [['fwd', 'Avanti'], ['back', 'Indietro'], ['left', 'Sinistra'], ['right', 'Destra'], ['jump', 'Salta'], ['inv', 'Inventario'], ['view', 'Cambia visuale'], ['car', 'Entra/esci dall\'auto']];
 const SDEF = { master: 80, sfx: 80, music: 35, mute: false, sens: 50, invY: false, swap: true, fov: 76, quality: 'alta', hints: true, view: 'fps', skin: 0,
-  keys: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', inv: 'KeyE', use: 'KeyF', view: 'KeyC', car: 'KeyG' } };
+  keys: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', inv: 'KeyE', view: 'KeyC', car: 'KeyG' } };
 const SET = JSON.parse(JSON.stringify(SDEF));
 try { const o = JSON.parse(localStorage.getItem('mk_settings') || 'null'); if (o) { for (const k in SDEF) if (k !== 'keys' && o[k] !== undefined && typeof o[k] === typeof SDEF[k]) SET[k] = o[k]; if (o.keys) for (const a in SDEF.keys) if (typeof o.keys[a] === 'string') SET.keys[a] = o.keys[a]; } } catch (e) {}
 function saveSet() { try { localStorage.setItem('mk_settings', JSON.stringify(SET)); } catch (e) {} }
@@ -377,6 +378,48 @@ const STAND_R = 64;
 const standPos = (t, i) => ({ x: t.core.x + Math.cos(i * Math.PI / 2 + Math.PI / 4) * STAND_R, y: t.core.y + Math.sin(i * Math.PI / 2 + Math.PI / 4) * STAND_R });
 const ICON = { sword_i: '⚔️', pistol: '🔫', stecco: '🪄', sword_d: '🗡️', mg: '🔥', bazooka: '🚀', armor: '🛡️', lana: '🟦', legno: '🟫', oss: '🟪', ponte: '🥚', apple: '🍎', pot: '🧪', tnt: '🧨', pr: '💖', pf: '💪', pd: '🧱', pi: '👻', ingi: '🔸', ingg: '🔶', inf: '♾️', hp: '❤️', dmg: '⚔️', core: '💠', trap: '🪤', infinito: '♾️' };
 let hurtSrc = null;
+const _icn = {};
+function pxIcon(key) {
+  if (_icn[key]) return _icn[key];
+  const c = document.createElement('canvas'); if (!c.getContext) return ''; c.width = c.height = 16; const g = c.getContext('2d'); if (!g) return '';
+  const P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const diag = (x0, y0, x1, y1, col, th) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) P(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), th || 1, th || 1, col); };
+  const block = (a, b, d) => { P(1, 3, 14, 12, d); P(1, 3, 14, 3, b); P(2, 6, 12, 8, a); P(3, 7, 3, 3, b); P(9, 10, 3, 3, d); };
+  const bottle = col => { P(6, 1, 4, 2, '#8a5a2b'); P(7, 3, 2, 2, '#cfe6ff'); P(4, 5, 8, 9, '#cfe6ff'); P(5, 8, 6, 5, col); P(5, 6, 6, 2, 'rgba(255,255,255,.55)'); P(4, 14, 8, 1, '#7d97b8'); };
+  const ingot = (a, b) => { P(2, 7, 12, 6, b); P(3, 5, 10, 6, a); P(4, 6, 6, 1, 'rgba(255,255,255,.6)'); };
+  switch (key) {
+    case 'knife': diag(3, 13, 12, 4, '#dfe4ea', 2); diag(2, 14, 4, 12, '#8a5a2b', 2); break;
+    case 'sword_i': diag(5, 11, 14, 2, '#c9ccd1', 2); diag(3, 13, 6, 10, '#8a5a2b', 2); P(4, 9, 4, 1, '#44444c'); P(6, 11, 1, 3, '#44444c'); break;
+    case 'sword_d': diag(5, 11, 14, 2, '#4de8e0', 2); diag(3, 13, 6, 10, '#8a5a2b', 2); P(4, 9, 4, 1, '#2c6e6a'); P(6, 11, 1, 3, '#2c6e6a'); break;
+    case 'stecco': diag(2, 14, 11, 5, '#8a5a2b', 2); P(10, 1, 5, 5, '#ffd24d'); P(11, 2, 3, 3, '#fff3a0'); break;
+    case 'pistol': P(2, 4, 11, 4, '#2c2c30'); P(3, 8, 3, 5, '#2c2c30'); P(11, 5, 4, 2, '#555560'); P(4, 5, 5, 1, '#6a6a76'); break;
+    case 'mg': P(1, 4, 13, 4, '#2c2c30'); P(4, 8, 3, 6, '#1c1c20'); P(8, 8, 2, 3, '#2c2c30'); P(13, 5, 2, 2, '#d9a21a'); P(3, 5, 6, 1, '#6a6a76'); break;
+    case 'bazooka': P(1, 6, 11, 5, '#3f6b2a'); P(11, 5, 4, 7, '#ff8a1a'); P(3, 4, 3, 2, '#2c2c30'); P(4, 11, 3, 3, '#2c2c30'); P(2, 7, 8, 1, '#5e9a40'); break;
+    case 'armor': P(3, 2, 10, 12, '#c9ccd1'); P(1, 2, 3, 5, '#aab0b8'); P(12, 2, 3, 5, '#aab0b8'); P(6, 2, 4, 3, '#0b1d3a'); P(5, 7, 6, 1, '#8b9099'); P(4, 4, 2, 4, '#e8ecf0'); break;
+    case 'lana': block('#3b6fe0', '#6e9bff', '#254aa8'); break;
+    case 'legno': block('#a9763a', '#cf9a58', '#6e4a22'); break;
+    case 'oss': block('#4a2a7a', '#7a4cc0', '#25103f'); break;
+    case 'ponte': P(5, 2, 6, 2, '#f4efe3'); P(4, 4, 8, 8, '#f4efe3'); P(5, 12, 6, 2, '#e4dccb'); P(6, 5, 2, 2, '#3b6fe0'); P(9, 8, 2, 2, '#3b6fe0'); P(5, 9, 2, 2, '#3b6fe0'); break;
+    case 'apple': P(5, 4, 6, 9, '#ffd24d'); P(4, 6, 8, 5, '#ffd24d'); P(6, 5, 2, 2, '#fff3a0'); P(7, 1, 2, 3, '#7a4a1a'); P(9, 2, 3, 2, '#3fae3f'); break;
+    case 'tnt': P(2, 3, 12, 11, '#d63a2a'); P(2, 7, 12, 3, '#f1ece0'); P(4, 8, 1, 1, '#222'); P(7, 8, 1, 1, '#222'); P(10, 8, 1, 1, '#222'); P(7, 1, 2, 2, '#444'); P(9, 0, 1, 1, '#ffb020'); break;
+    case 'pot': bottle('#4de8ff'); break;
+    case 'pr': bottle('#ff5a9a'); break;
+    case 'pf': bottle('#ff9a3a'); break;
+    case 'pd': bottle('#6a86ff'); break;
+    case 'pi': bottle('#f2f2ff'); break;
+    case 'ingi': ingot('#cfd3d8', '#8e949c'); break;
+    case 'ingg': ingot('#ffd24d', '#b8860b'); break;
+    case 'inf': ingot('#b06cff', '#5a1fb0'); P(1, 2, 2, 2, '#fff'); P(13, 3, 2, 2, '#ffd6ff'); P(7, 1, 2, 2, '#fff'); break;
+    case 'hp': P(2, 3, 4, 4, '#ff3b5c'); P(10, 3, 4, 4, '#ff3b5c'); P(1, 5, 14, 3, '#ff3b5c'); P(3, 8, 10, 2, '#ff3b5c'); P(5, 10, 6, 2, '#ff3b5c'); P(7, 12, 2, 1, '#ff3b5c'); P(3, 4, 2, 1, '#ffb0c0'); break;
+    case 'dmg': diag(4, 12, 13, 3, '#ff7a3a', 2); diag(2, 14, 5, 11, '#8a5a2b', 2); P(11, 2, 3, 3, '#ffd24d'); break;
+    case 'core': P(7, 1, 2, 2, '#7dd3ff'); P(5, 3, 6, 3, '#5fc0ff'); P(3, 6, 10, 3, '#3a9be0'); P(5, 9, 6, 3, '#2a78b8'); P(7, 12, 2, 2, '#1c5a8a'); P(6, 4, 2, 2, '#e6f6ff'); break;
+    case 'trap': P(2, 11, 12, 3, '#555'); for (let i = 0; i < 4; i++) { P(3 + i * 3, 6, 2, 5, '#c9ccd1'); P(3 + i * 3, 4, 1, 2, '#c9ccd1'); } break;
+    case 'infinito': P(1, 5, 5, 6, '#b06cff'); P(2, 6, 3, 4, '#0b1d3a'); P(10, 5, 5, 6, '#b06cff'); P(11, 6, 3, 4, '#0b1d3a'); P(5, 7, 6, 2, '#b06cff'); break;
+    default: return '';
+  }
+  return (_icn[key] = c.toDataURL());
+}
+const iconImg = k => { let u = ''; try { u = pxIcon(k); } catch (e) { u = ''; } return (typeof u === 'string' && u.indexOf('data:') === 0) ? '<img class="pxi" alt="" src="' + u + '">' : (ICON[k] || '❔'); };
 const CAR_SKINS = [['base', 'Standard', {}], ['strisce', 'Strisce da corsa', { k: 5 }], ['fiamme', 'Fiamme', { k: 25 }], ['neon', 'Neon', { w: 2 }], ['oro', 'Oro', { p: 500 }], ['arcobaleno', 'Arcobaleno', { w: 10 }]];
 const WEP_SKINS = [['base', 'Standard', {}], ['oro', 'Oro', { k: 15 }], ['ghiaccio', 'Ghiaccio', { w: 1 }], ['lava', 'Lava', { k: 40 }], ['neon', 'Neon', { p: 800 }], ['galassia', 'Galassia', { w: 6 }]];
 let prof = null; // profilo online: { username, kills, wins, points, games_played, car_skin, wep_skin }
@@ -715,7 +758,7 @@ function renderShop() {
     if (sh.kind === 'upg' && e.up[it.k] !== undefined) lv = ' · liv. ' + e.up[it.k];
     if (it.k === 'armor') lv = ' · liv. ' + e.armor + '/3';
     if (it.k === 'infinito') lv = ' · liv. ' + t.gen + '/3';
-    b.innerHTML = '<span class="ic">' + (ICON[it.k] || '❔') + '</span><span class="tx">' + it.n + extra + '<small>' + it.d + lv + '</small></span><span class="p">' + costTxt(c) + '</span>';
+    b.innerHTML = '<span class="ic">' + iconImg(it.k) + '</span><span class="tx">' + it.n + extra + '<small>' + it.d + lv + '</small></span><span class="p">' + costTxt(c) + '</span>';
     b.addEventListener('click', () => doBuy(sh.kind, it.k));
     body.appendChild(b);
   }
@@ -758,7 +801,7 @@ function eggStep(b, dt) {
   woolFloor(gx, gy, b.team, h);
   if (Math.abs(b.vx) > Math.abs(b.vy)) { woolFloor(gx, gy + 1, b.team, h); woolFloor(gx, gy - 1, b.team, h); } else { woolFloor(gx + 1, gy, b.team, h); woolFloor(gx - 1, gy, b.team, h); }
 }
-function nearCar(e) { if (e.car) return e.car; let b = null, bd = 56; for (const c of cars) if (!c.driver) { const d = Math.hypot(c.x - e.x, c.y - e.y); if (d < bd) { bd = d; b = c; } } return b; }
+function nearCar(e) { if (e.car) return e.car; if (e.drv) return cars.find(c => c.driver && c.driver.id === e.id) || null; let b = null, bd = 85; for (const c of cars) if (!c.driver) { const d = Math.hypot(c.x - e.x, c.y - e.y); if (d < bd) { bd = d; b = c; } } return b; }
 function toggleCar(e) {
   if (e.car) {
     const c = e.car; c.driver = null; e.car = null; e.drv = false;
@@ -1262,9 +1305,10 @@ function draw3D() {
     const mine = s.team === human.team;
     ctx.globalAlpha = mine ? 1 : .6;
     lbl((s.kind === 'items' ? '🛠️ Negozio' : s.kind === 'furn' ? '🔥 Fornace' : '⬆️ Potenziamenti') + (mine ? '' : ' ' + TEAMS[s.team].name), q.x, q.y, fs, mine ? '#fff' : '#cfd6e0');
-    if (mine && nearShop(human) === s && !shopOpen) lbl('premi E / 🛒', q.x, q.y + fs + 3, fs - 1, '#ffe27a');
+    if (mine && nearShop(human) === s && !shopOpen) lbl('clic ' + (SET.swap ? 'sinistro' : 'destro') + ' per aprire', q.x, q.y + fs + 3, fs - 1, '#ffe27a');
     ctx.globalAlpha = 1;
   }
+  { const nc = !human.drv && human.alive ? nearCar(human) : null; if (nc) { const q = R3.project(nc.x, nc.y, 40); if (q.vis) lbl('🚗 clic ' + (SET.swap ? 'sinistro' : 'destro') + ' o G per salire', q.x, q.y, fs, '#ffe27a'); } else if (human.drv && human.alive) { const q = R3.project(human.x, human.y, 70); if (q.vis) lbl('clic o G per scendere', q.x, q.y, fs, '#ffe27a'); } }
   for (const m of mobs) if (m.hp < 30) { const q = R3.project(m.x, m.y, 52); if (q.vis) hb(q.x, q.y, 26, m.hp / 30, '#e44'); }
   for (const e of ents) {
     if (!e.alive || (fps && e === human)) continue;
@@ -1469,9 +1513,8 @@ window.addEventListener('keydown', e => {
   if (capturing) return;
   const K = SET.keys;
   if (e.code === K.inv) toggleInv();
-  else if (e.code === K.use) { if (nearShop(human)) shopOpen ? closeShop() : openShop(); }
   else if (e.code === K.view && R3) setView(!fps);
-  else if (e.code === K.car) { if (human.car || nearCar(human)) doUse('car'); }
+  else if (e.code === K.car) { if (!e.repeat && (human.car || human.drv || nearCar(human))) doUse('car'); }
   else if (e.code === K.jump) { if (jy === 0 && !e.repeat) { jv = 215; SFX('jump', null, null, .7); } }
   else if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code.slice(5) - 1);
   else if (e.code === 'Escape') showMenu();
@@ -1480,7 +1523,7 @@ window.addEventListener('keyup', e => keys.delete(e.code));
 const tap = (id, fn) => { const el = $(id); el.addEventListener('click', ev => { ev.preventDefault(); fn(); }); };
 function hintText() {
   const K = SET.keys, a = SET.swap ? 'destro' : 'sinistro', u = SET.swap ? 'sinistro' : 'destro';
-  return 'WASD muovi'.replace('WASD', [K.fwd, K.left, K.back, K.right].map(kname).join('')) + ' · ' + kname(K.jump) + ' salta · Clic ' + a + ' attacca · Clic ' + u + ' usa/apri negozio · 1-9 o rotella oggetti · ' + kname(K.inv) + ' inventario · ' + kname(K.use) + ' negozio · ' + kname(K.view) + ' visuale';
+  return 'WASD muovi'.replace('WASD', [K.fwd, K.left, K.back, K.right].map(kname).join('')) + ' · ' + kname(K.jump) + ' salta · Clic ' + a + ' attacca · Clic ' + u + ' usa / apri negozio / sali e scendi dall\'auto · 1-9 o rotella oggetti · ' + kname(K.inv) + ' inventario · ' + kname(K.car) + ' auto · ' + kname(K.view) + ' visuale';
 }
 /* ---------- schermata impostazioni ---------- */
 function curTheme() { const M = window.MKMaps; return M && M.maps[curMap] ? M.maps[curMap].theme : 'lava'; }
@@ -1654,7 +1697,9 @@ function useHeld() {
 }
 function rightClick() {
   if (!human || !human.alive || paused) return;
+  if (human.drv || human.car) { doUse('car'); return; }
   if (nearFacing(human)) { shopOpen ? closeShop() : openShop(); return; }
+  if (!shopOpen && nearCar(human)) { doUse('car'); return; }
   useHeld();
 }
 let rtT = 0;
@@ -1668,9 +1713,9 @@ function renderHotbar() {
   let h = '';
   l.forEach((k, i) => {
     let ic, nm, n = 0;
-    if (k.indexOf('w:') === 0) { ic = WEP[k.slice(2)].icon; nm = WEP[k.slice(2)].n; }
-    else if (k.indexOf('b:') === 0) { const t = k.slice(2); ic = BLK[t].icon; nm = BLK[t].n; n = e.blk[t]; }
-    else { ic = SLOTICON[k][0]; nm = SLOTICON[k][1]; n = k === 'egg' ? e.ponte : k === 'apple' ? e.apples : k === 'tnt' ? e.tnt : k === 'pot' ? e.pots : e.res[k]; }
+    if (k.indexOf('w:') === 0) { ic = iconImg(k.slice(2)); nm = WEP[k.slice(2)].n; }
+    else if (k.indexOf('b:') === 0) { const t = k.slice(2); ic = iconImg(t); nm = BLK[t].n; n = e.blk[t]; }
+    else { ic = iconImg(k === 'egg' ? 'ponte' : k); nm = SLOTICON[k][1]; n = k === 'egg' ? e.ponte : k === 'apple' ? e.apples : k === 'tnt' ? e.tnt : k === 'pot' ? e.pots : e.res[k]; }
     h += '<button class="slot own' + (held === k ? ' sel' : '') + '" data-k="' + k + '" title="' + nm + '" aria-label="' + nm + '"><span class="sk">' + (i + 1) + '</span>' + ic + (n ? '<span class="sc">' + n + '</span>' : '') + '</button>';
   });
   $('#hotbar').innerHTML = h;
@@ -1687,13 +1732,13 @@ function renderInv() {
   const t = teams[e.team];
   const sig = JSON.stringify([held, e.res, e.guns, e.wep, e.up, e.ponte, e.armor, e.apples, e.tnt, e.pots, e.blk, t.gen, t.trap, Math.round(e.dmgMul * 10)]);
   if (sig === invSig) return; invSig = sig;
-  let h = '<div class="invres"><span>⚙️ ' + e.res.iron + ' ferro</span><span>🟡 ' + e.res.gold + ' oro</span><span>💎 ' + e.res.diamond + ' diamanti</span><span>🔸 ' + e.res.ingi + '</span><span>🔶 ' + e.res.ingg + '</span><span>♾️ ' + e.res.inf + '</span></div>';
+  let h = '<div class="invres"><span>⚙️ ' + e.res.iron + ' ferro</span><span>🟡 ' + e.res.gold + ' oro</span><span>💎 ' + e.res.diamond + ' diamanti</span><span>' + iconImg('ingi') + e.res.ingi + '</span><span>' + iconImg('ingg') + e.res.ingg + '</span><span>' + iconImg('inf') + e.res.inf + '</span></div>';
   for (const k of WORDER) {
     const w = WEP[k], own = !!e.guns[k], sel = held === 'w:' + k;
-    h += '<button class="it ' + (sel ? 'ok' : own ? '' : 'no') + '" data-k="' + k + '"><span>' + w.icon + ' ' + w.n + '<small>' + (w.melee ? 'Mischia' : 'Distanza') + ' · danno ' + Math.round(w.dmg * e.dmgMul) + ' · ricarica ' + w.cd + 's</small></span><span class="p">' + (sel ? 'Equipaggiata' : own ? 'Equipaggia' : 'Non posseduta') + '</span></button>';
+    h += '<button class="it ' + (sel ? 'ok' : own ? '' : 'no') + '" data-k="' + k + '"><span>' + iconImg(k) + ' ' + w.n + '<small>' + (w.melee ? 'Mischia' : 'Distanza') + ' · danno ' + Math.round(w.dmg * e.dmgMul) + ' · ricarica ' + w.cd + 's</small></span><span class="p">' + (sel ? 'Equipaggiata' : own ? 'Equipaggia' : 'Non posseduta') + '</span></button>';
   }
   h += '<div class="invres" style="margin-top:8px"><span>🛡 Armatura liv. ' + e.armor + '/3 (−' + e.armor * 15 + '% danni)</span></div>';
-  h += '<div class="invres"><span>🥚 ' + e.ponte + '</span><span>🍎 ' + e.apples + '</span><span>🧨 ' + e.tnt + '</span><span>🧪 ' + e.pots + '</span><span>🟦 ' + e.blk.lana + '</span><span>🟫 ' + e.blk.legno + '</span><span>🟪 ' + e.blk.oss + '</span></div>';
+  h += '<div class="invres"><span>' + iconImg('ponte') + e.ponte + '</span><span>' + iconImg('apple') + e.apples + '</span><span>' + iconImg('tnt') + e.tnt + '</span><span>' + iconImg('pot') + e.pots + '</span><span>' + iconImg('lana') + e.blk.lana + '</span><span>' + iconImg('legno') + e.blk.legno + '</span><span>' + iconImg('oss') + e.blk.oss + '</span></div>';
   h += '<div class="invnote">Potenziamenti: salute liv. ' + e.up.hp + ' · potenza liv. ' + e.up.dmg + ' · nucleo liv. ' + e.up.core + ' · materiale infinito liv. ' + t.gen + (t.trap ? ' · 🪤 trappola armata' : '') + '</div>';
   h += '<div class="invnote">⚠️ Se muori perdi solo l\'arma equipaggiata: il resto dell\'inventario resta tuo.</div>';
   $('#invBody').innerHTML = h;
