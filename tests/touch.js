@@ -26,5 +26,5 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); i
   await p.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'touch', pointerId: 21 })));
   ok(await p.evaluate(() => document.getElementById('stickL').style.display === 'none'), 'pointercancel libera lo stick');
   ok(await move(3) > 20, 'si muove dopo pointercancel');
-  await b.close(); process.exit(fail);
+  await b.close(); process.exitCode = fail;
 })();
