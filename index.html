@@ -21,9 +21,15 @@ canvas{display:block}
 #zoomb button{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(10,20,40,.6);color:#fff;font-size:20px}
 body.g3 #zoomb{display:flex}
 #xhair{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;display:none;z-index:4}
-#xhair:before,#xhair:after{content:'';position:absolute;background:#fff;box-shadow:0 0 2px #000}
-#xhair:before{left:10px;top:0;width:2px;height:22px}#xhair:after{top:10px;left:0;height:2px;width:22px}
-body.fps #xhair{display:block}
+#xhair:before,#xhair:after,.xhp:before,.xhp:after{content:'';position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#xhair:before,.xhp:before{left:10px;top:0;width:2px;height:22px}#xhair:after,.xhp:after{top:10px;left:0;height:2px;width:22px}
+body.fps #xhair{display:block;transition:transform .12s}
+#xhair.ads{transform:scale(.62)}
+#xhair.xh-dot:before,.xhp.xh-dot:before{left:9px;top:9px;width:4px;height:4px;border-radius:50%}#xhair.xh-dot:after,.xhp.xh-dot:after{display:none}
+#xhair.xh-ring:before,.xhp.xh-ring:before{left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:none;border:2px solid #fff}#xhair.xh-ring:after,.xhp.xh-ring:after{left:10px;top:10px;width:2px;height:2px}
+#xhair.xh-scope:before,.xhp.xh-scope:before{left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:none;border:2px solid #7dff7d;box-shadow:0 0 2px #000}#xhair.xh-scope:after,.xhp.xh-scope:after{top:10px;left:-4px;width:30px;height:2px;background:#7dff7d}
+#xhair.xh-box:before,.xhp.xh-box:before{left:4px;top:4px;width:14px;height:14px;background:none;border:2px solid #ffd24d}#xhair.xh-box:after,.xhp.xh-box:after{left:10px;top:10px;width:2px;height:2px;background:#ffd24d}
+#xhair.xh-heart:before,.xhp.xh-heart:before{left:6px;top:7px;width:10px;height:10px;background:#ff5a8a;transform:rotate(45deg)}#xhair.xh-heart:after,.xhp.xh-heart:after{display:none}
 #settings{z-index:12}
 .setbox{max-width:620px;width:100%;margin:auto;text-align:left;background:rgba(12,20,44,.98);border:2px solid #7d9cff;border-radius:14px;padding:12px 14px}
 .setbox h2{margin:0 0 6px;font-size:clamp(18px,4vmin,24px);display:flex;justify-content:space-between;align-items:center}
@@ -152,6 +158,7 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
 <div id="btns">
   <button class="btn" id="bBridge" aria-label="Usa oggetto">🖐️</button>
   <button class="btn" id="bShop" aria-label="Negozio">🛒</button>
+  <button class="btn" id="bAim" aria-label="Mira">🎯</button>
   <button class="btn" id="bCar" aria-label="Auto" style="display:none">🚗</button>
   <button class="btn" id="bInv" aria-label="Inventario">🎒</button>
 </div>
@@ -202,6 +209,12 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
     <div class="cgrid" id="carGrid"></div>
     <h4>🔫 Skin delle armi</h4>
     <div class="cgrid" id="wepGrid"></div>
+    <h4>➕ Mirino</h4>
+    <div class="sub">Si vede in prima persona. Mira con <b>Z</b> (tieni premuto) o con 🎯 su telefono: zoom, meno dispersione, ma ti muovi più piano.</div>
+    <div class="cgrid" id="xhGrid"></div>
+    <h4>🔴 Puntatore laser</h4>
+    <div class="sub">Compare quando mira con un'arma da fuoco e lo vedono anche gli altri giocatori.</div>
+    <div class="cgrid" id="lsGrid"></div>
   </div>
 </div>
 
@@ -222,7 +235,7 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
     <div class="mgrid"><button class="pbtn" id="bCust">🎨 Personalizza (auto, armi)</button><button class="pbtn" id="bSettings">⚙️ Impostazioni</button></div>
     <div id="gfxState" class="sub" style="text-align:center;margin-top:6px"></div>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 12 · ospiti nei party, fix touch</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 13 · mira, laser, mirini</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -272,9 +285,9 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=12"></script>
-<script src="render3d.js?v=12"></script>
-<script src="audio.js?v=12"></script>
+<script src="vendor/three.min.js?v=13"></script>
+<script src="render3d.js?v=13"></script>
+<script src="audio.js?v=13"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -283,9 +296,9 @@ const $ = s => document.querySelector(s);
 const cv = $('#c'), ctx = cv.getContext('2d');
 const mmc = $('#mm'), mctx = mmc.getContext('2d');
 /* ---------- impostazioni ---------- */
-const KACT = [['fwd', 'Avanti'], ['back', 'Indietro'], ['left', 'Sinistra'], ['right', 'Destra'], ['jump', 'Salta'], ['inv', 'Inventario'], ['view', 'Cambia visuale'], ['car', 'Entra/esci dall\'auto']];
+const KACT = [['fwd', 'Avanti'], ['back', 'Indietro'], ['left', 'Sinistra'], ['right', 'Destra'], ['jump', 'Salta'], ['inv', 'Inventario'], ['view', 'Cambia visuale'], ['car', 'Entra/esci dall\'auto'], ['aim', 'Mira (tieni premuto)']];
 const SDEF = { master: 80, sfx: 80, music: 35, mute: false, sens: 50, invY: false, swap: true, fov: 76, quality: 'alta', hints: true, view: 'fps', skin: 0,
-  keys: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', inv: 'KeyE', view: 'KeyC', car: 'KeyG' } };
+  keys: { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', inv: 'KeyE', view: 'KeyC', car: 'KeyG', aim: 'KeyZ' } };
 const SET = JSON.parse(JSON.stringify(SDEF));
 try { const o = JSON.parse(localStorage.getItem('mk_settings') || 'null'); if (o) { for (const k in SDEF) if (k !== 'keys' && o[k] !== undefined && typeof o[k] === typeof SDEF[k]) SET[k] = o[k]; if (o.keys) for (const a in SDEF.keys) if (typeof o.keys[a] === 'string') SET.keys[a] = o.keys[a]; } } catch (e) {}
 function saveSet() { try { localStorage.setItem('mk_settings', JSON.stringify(SET)); } catch (e) {} }
@@ -425,6 +438,14 @@ const CAR_SKINS = [['base', 'Standard', {}], ['strisce', 'Strisce da corsa', { k
 const WEP_SKINS = [['base', 'Standard', {}], ['oro', 'Oro', { k: 15 }], ['ghiaccio', 'Ghiaccio', { w: 1 }], ['lava', 'Lava', { k: 40 }], ['neon', 'Neon', { p: 800 }], ['galassia', 'Galassia', { w: 6 }]];
 let prof = null; // profilo online: { username, kills, wins, points, games_played, car_skin, wep_skin }
 const skinOk = r => !!prof && (r.k || 0) <= prof.kills && (r.w || 0) <= prof.wins && (r.p || 0) <= prof.points;
+const XH_SKINS = [['base', 'Croce', {}], ['dot', 'Punto', {}], ['ring', 'Cerchio', { k: 10 }], ['scope', 'Mirino verde', { k: 30 }], ['box', 'Quadrato oro', { w: 3 }], ['heart', 'Cuore', { p: 400 }]];
+const LS_SKINS = [['off', 'Spento', {}, null], ['rosso', 'Rosso', {}, 0xff2a2a], ['verde', 'Verde', { k: 5 }, 0x38ff6a], ['blu', 'Blu', { w: 1 }, 0x3aa0ff], ['viola', 'Viola', { k: 20 }, 0xb04cff], ['oro', 'Oro', { p: 600 }, 0xffd24d], ['arcobaleno', 'Arcobaleno', { w: 5 }, -1]];
+const localOk = r => (!r.k && !r.w && !r.p) || skinOk(r);
+let aimHeld = false, aimV = 0;
+const cosGet = (k, list, def) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return list.some(x => x[0] === v) ? v : def; };
+let XH = cosGet('mk_xh', XH_SKINS, 'base'), LASER = cosGet('mk_laser', LS_SKINS, 'rosso');
+const lsIdx = () => Math.max(0, LS_SKINS.findIndex(x => x[0] === LASER));
+function applyXhair() { const x = $('#xhair'); if (x) x.className = 'xh-' + XH + (aimV > .5 ? ' ads' : ''); }
 const reqTxt = r => { const a = []; if (r.k) a.push(r.k + ' uccisioni'); if (r.w) a.push(r.w + ' vittorie'); if (r.p) a.push(r.p + ' punti'); return a.length ? 'Richiede ' + a.join(' + ') : 'Sempre disponibile'; };
 const myCar = () => (prof ? Math.max(0, CAR_SKINS.findIndex(x => x[0] === prof.car_skin)) : 0);
 const myWep = () => (prof ? Math.max(0, WEP_SKINS.findIndex(x => x[0] === prof.wep_skin)) : 0);
@@ -653,7 +674,7 @@ function fire(e) {
     if (blocks.size) for (const dd of [24, w.range]) { const b = blocks.get(cellKey(e.x + ca * dd, e.y + sa * dd)); if (b && !b.floor) { hitBlock(b, w.dmg * mul); break; } }
     parts.push({ x: e.x + ca * 30, y: e.y + sa * 30, vx: ca * 60, vy: sa * 60, life: .15, max: .15, col: '#fff', s: 6 });
   } else {
-    const a = e.ang + rnd(-1, 1) * w.spread;
+    const a = e.ang + rnd(-1, 1) * w.spread * (e.aimOn ? .25 : 1);
     bul.push({ x: e.x + Math.cos(a) * 18, y: e.y + Math.sin(a) * 18, vx: Math.cos(a) * w.spd, vy: Math.sin(a) * w.spd, dmg: w.dmg * mul, team: e.team, owner: e, life: w.range / w.spd, k: e.wep });
   }
 }
@@ -776,7 +797,7 @@ function walk(e, vx, vy, dt) {
   else if (canStep(e.x, ny)) e.y = ny;
 }
 function fl(e, text) { if (e.human) addFloat(e.x, e.y - 20, text, e); }
-function spdMul(e) { return (e.speedT > 0 ? 1.35 : 1) * (e.slowT > 0 ? .55 : 1); }
+function spdMul(e) { return (e.speedT > 0 ? 1.35 : 1) * (e.slowT > 0 ? .55 : 1) * (e.aimOn ? .65 : 1); }
 function placeBridge(e) {
   if (e.bcd > 0) return;
   if (e.ponte <= 0) { e.bcd = .6; fl(e, '🥚 Serve un Uovo Ponte (negozio)'); return; }
@@ -963,6 +984,7 @@ function humanControl(e, dt) {
   const i = readInput(e), k = spdMul(e) * (e.car ? 2.4 : 1);
   walk(e, i.mx * 150 * k, i.my * 150 * k, dt);
   e.ang = i.ang; e.pitch = (R3 && fps) ? pitch : 0;
+  e.aimOn = !!(aimHeld && R3 && fps && !e.car && !e.drv && WEP[e.wep] && !WEP[e.wep].melee && !shopOpen && !invOpen); e.lsk = lsIdx();
   if (i.fire && !e.car) fire(e);
   if (e.car) carTick(e, dt);
 }
@@ -973,7 +995,7 @@ function remoteControl(e, dt) {
   if (!i) return;
   const m = Math.hypot(i.mx, i.my), k = (m > 1 ? 1 / m : 1) * spdMul(e) * (e.car ? 2.4 : 1);
   walk(e, i.mx * k * 150, i.my * k * 150, dt);
-  e.ang = i.a; e.pitch = i.pt || 0;
+  e.ang = i.a; e.pitch = i.pt || 0; e.aimOn = !!i.ad && !!WEP[e.wep] && !WEP[e.wep].melee;
   if (e.car) carTick(e, dt);
   if (i.ws !== e.lastWs) { e.lastWs = i.ws; if (e.guns[i.w]) e.wep = i.w; }
   if (i.f && !e.car) fire(e);
@@ -1292,7 +1314,8 @@ function bar(x, y, w, p, col) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x
 
 function draw3D() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
-  R3.render({ cars, CAR_SKINS: CAR_SKINS.map(x => x[0]), WEP_SKINS: WEP_SKINS.map(x => x[0]), theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
+  aimV += ((human && human.aimOn ? 1 : 0) - aimV) * Math.min(1, lastDt * 12); if ($('#xhair').className !== 'xh-' + XH + (aimV > .5 ? ' ads' : '')) applyXhair();
+  R3.render({ aim: aimV, LASERS: LS_SKINS.map(x => x[3]), cars, CAR_SKINS: CAR_SKINS.map(x => x[0]), WEP_SKINS: WEP_SKINS.map(x => x[0]), theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
   const lbl = (s, x, y, size, c) => { ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s, x, y); ctx.fillStyle = c || '#fff'; ctx.fillText(s, x, y); };
   const hb = (x, y, w, p, c) => { ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, Math.max(0, w * p), 5); };
   const fs = fps ? 13 : Math.max(10, Math.min(15, 8 + R3.scaleAt(human.x, human.y) * 10));
@@ -1522,12 +1545,14 @@ window.addEventListener('keydown', e => {
   const K = SET.keys;
   if (e.code === K.inv) toggleInv();
   else if (e.code === K.view && R3) setView(!fps);
+  else if (e.code === K.aim) { if (!e.repeat) aimHeld = true; }
   else if (e.code === K.car) { if (!e.repeat && (human.car || human.drv || nearCar(human))) doUse('car'); }
   else if (e.code === K.jump) { if (jy === 0 && !e.repeat) { jv = 215; SFX('jump', null, null, .7); } }
   else if (/^Digit[1-9]$/.test(e.code)) selectSlot(+e.code.slice(5) - 1);
   else if (e.code === 'Escape') showMenu();
 });
-window.addEventListener('keyup', e => keys.delete(e.code));
+window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code === SET.keys.aim) aimHeld = false; });
+window.addEventListener('blur', () => { aimHeld = false; });
 const tap = (id, fn) => { const el = $(id); el.addEventListener('click', ev => { ev.preventDefault(); fn(); }); };
 function hintText() {
   const K = SET.keys, a = SET.swap ? 'destro' : 'sinistro', u = SET.swap ? 'sinistro' : 'destro';
@@ -1612,6 +1637,10 @@ function renderCust() {
     });
   };
   fill('#carGrid', CAR_SKINS, 'car', carCanvas, 'car_skin'); fill('#wepGrid', WEP_SKINS, 'wep', wepCanvas, 'wep_skin');
+  const loc = (id, list, cur, set, mk) => { const grid = $(id); grid.innerHTML = ''; list.forEach(row => { const [k, n, r] = row, ok = localOk(r), b = document.createElement('button'); b.className = 'cs' + (ok ? '' : ' lock') + (cur() === k ? ' sel' : ''); b.type = 'button'; b.appendChild(mk(row)); const t = document.createElement('div'); t.innerHTML = (ok ? '' : '🔒 ') + '<b>' + n + '</b><small>' + reqTxt(r) + '</small>'; b.appendChild(t); b.addEventListener('click', () => { if (!ok) return; set(k); renderCust(); SFX('click'); }); grid.appendChild(b); }); };
+  const sw = (css, extra) => { const d = document.createElement('div'); d.style.cssText = 'height:34px;display:flex;align-items:center;justify-content:center;position:relative;' + (extra || ''); d.innerHTML = css; return d; };
+  loc('#xhGrid', XH_SKINS, () => XH, k => { XH = k; try { localStorage.setItem('mk_xh', k); } catch (e) {} applyXhair(); }, row => { const d = sw('<div class="xhp xh-' + row[0] + '" style="position:relative;width:22px;height:22px"></div>'); return d; });
+  loc('#lsGrid', LS_SKINS, () => LASER, k => { LASER = k; try { localStorage.setItem('mk_laser', k); } catch (e) {} }, row => { const c = row[3]; const col = c === null ? '#555' : c < 0 ? 'linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,violet)' : '#' + c.toString(16).padStart(6, '0'); return sw('<div style="width:80%;height:' + (c === null ? 2 : 5) + 'px;border-radius:3px;background:' + col + ';box-shadow:0 0 ' + (c === null ? 0 : 8) + 'px ' + (c > 0 ? '#' + c.toString(16).padStart(6, '0') : '#fff') + '"></div>'); });
 }
 function openCust() { $('#cust').classList.add('on'); renderCust(); if (net.user) loadProf(); }
 function openSettings() { $('#settings').classList.add('on'); renderKeys(); renderSkins(); }
@@ -1640,6 +1669,7 @@ $('#setReset').addEventListener('click', () => {
 { const go = () => { if (window.MKAudio && MKAudio.init()) { MKAudio.startMusic(); applySettings(); } window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true); }; window.addEventListener('pointerdown', go, true); window.addEventListener('keydown', go, true); }
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.mode,.pbtn,.go,.it,.slot,.btn')) SFX('click', null, null, .5); }, true);
 function setView(f) { resetSticks(); fps = f; document.body.classList.toggle('fps', f); if (!f && document.exitPointerLock) { selfUnlock = true; document.exitPointerLock(); } }
+tap('#bAim', () => { aimHeld = !aimHeld; $('#bAim').classList.toggle('glow', aimHeld); });
 tap('#zView', () => { if (R3) setView(!fps); });
 { const bf = $('#bFire'); bf.addEventListener('pointerdown', ev => { touchFire = true; ev.preventDefault(); }); const bu = () => { touchFire = false; }; bf.addEventListener('pointerup', bu); bf.addEventListener('pointercancel', bu); bf.addEventListener('pointerleave', bu); }
 document.addEventListener('pointerlockchange', () => {
@@ -2001,7 +2031,7 @@ function sendSnap() {
   for (const e of ents) if (e.human && e.pid) p[e.pid] = { r: RESK.map(k => e.res[k] | 0), dk: e.alive || !e.death ? 0 : [e.death.by, e.death.wep, e.death.reason], g: WORDER.map(k => (e.guns[k] ? 1 : 0)), pb: e.ponte, u: [e.up.hp, e.up.dmg, e.up.core], dm: e.dmgMul, ar: e.armor, ap: e.apples, tn: e.tnt, po: e.pots, bl: BLKK.map(k => e.blk[k]), bs: e.blkSel };
   const sn = {
     v: [volc.state, rd(volc.R)],
-    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0, e.skin | 0, rd(e.z || 0), (e.regenT > 0 ? 1 : 0) | (e.strT > 0 ? 2 : 0) | (e.resT > 0 ? 4 : 0) | (e.invisT > 0 ? 8 : 0) | (e.car ? 16 : 0), e.wskin | 0]),
+    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0, e.skin | 0, rd(e.z || 0), (e.regenT > 0 ? 1 : 0) | (e.strT > 0 ? 2 : 0) | (e.resT > 0 ? 4 : 0) | (e.invisT > 0 ? 8 : 0) | (e.car ? 16 : 0) | (e.aimOn ? 32 : 0), e.wskin | 0, e.lsk | 0]),
     cr: cars.map(c => [rd(c.x), rd(c.y), +c.ang.toFixed(2), c.driver ? c.driver.id : 0, c.skin | 0]),
     c: teams.map(t => [rd(t.core.hp), t.core.max, t.core.alive ? 1 : 0, t.gen, t.trap ? 1 : 0, t.standsOn ? 1 : 0, t.fmask | 0]),
     k: pk.map(q => [rd(q.x), rd(q.y), q.type === 'weapon' ? q.key : q.type, q.amt || 1]),
@@ -2039,7 +2069,7 @@ function applySnap(s) {
     const h = !!a[11];
     if (e.human && !h) e.name += '🤖'; else if (!e.human && h) e.name = e.name.replace('🤖', '');
     e.human = h;
-    e.tz = a[16] || 0; { const fb = a[17] | 0; e.regenT = fb & 1; e.strT = fb & 2; e.resT = fb & 4; e.invisT = fb & 8; e.drv = !!(fb & 16); e.wskin = a[18] | 0; } e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0; if (e !== human) e.skin = a[15] | 0;
+    e.tz = a[16] || 0; { const fb = a[17] | 0; e.regenT = fb & 1; e.strT = fb & 2; e.resT = fb & 4; e.invisT = fb & 8; e.drv = !!(fb & 16); e.wskin = a[18] | 0; e.lsk = a[19] | 0; if (e !== human) e.aimOn = !!(fb & 32); } e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0; if (e !== human) e.skin = a[15] | 0;
   });
   cars = (s.cr || []).map(q => ({ x: q[0], y: q[1], ang: q[2], driver: q[3] ? { id: q[3] } : null, skin: q[4] | 0 }));
   s.c.forEach((c, i) => { const t = teams[i]; t.core.hp = c[0]; t.core.max = c[1]; t.core.alive = !!c[2]; t.gen = c[3]; t.trap = !!c[4]; t.standsOn = !!c[5]; t.fmask = c[6] | 0; });
@@ -2076,7 +2106,7 @@ function clientSend(dt) {
   if (!human || !net.ch || net.inpT > 0) return;
   const i = readInput(human);
   human.ang = i.ang;
-  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, pt: (R3 && fps) ? Math.round(pitch * 50) / 50 : 0, f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, sk: SET.skin | 0, cs: myCar(), wk: myWep(), c: cmdQ.splice(0, 6) };
+  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, pt: (R3 && fps) ? Math.round(pitch * 50) / 50 : 0, ad: human.aimOn ? 1 : 0, ls: lsIdx(), f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, sk: SET.skin | 0, cs: myCar(), wk: myWep(), c: cmdQ.splice(0, 6) };
   const key = [p.mx, p.my, p.a, p.pt, p.f, p.w, p.ws].join(), now = performance.now();
   if (p.c.length || key !== net.lastKey || now - net.lastSendT > 300) {
     net.lastKey = key; net.lastSendT = now; net.inpT = .11;
@@ -2120,7 +2150,8 @@ function onInp(p) {
   const e = ents.find(x => x.pid === p.u && x.remote);
   if (!e) return;
   const n = v => (Number.isFinite(v) ? v : 0), c = v => Math.max(-1, Math.min(1, n(v)));
-  e.inp = { mx: c(p.mx), my: c(p.my), a: n(p.a), pt: Math.max(-.8, Math.min(.8, n(p.pt))), f: p.f ? 1 : 0, w: String(p.w), ws: n(p.ws) };
+  e.inp = { mx: c(p.mx), my: c(p.my), a: n(p.a), pt: Math.max(-.8, Math.min(.8, n(p.pt))), f: p.f ? 1 : 0, w: String(p.w), ws: n(p.ws), ad: p.ad ? 1 : 0 };
+  if (Number.isInteger(p.ls) && p.ls >= 0 && p.ls < LS_SKINS.length) e.lsk = p.ls;
   if (Number.isInteger(p.sk) && p.sk >= 0 && p.sk < 8) e.skin = p.sk;
   if (Number.isInteger(p.cs) && p.cs >= 0 && p.cs < CAR_SKINS.length) e.carSkin = p.cs;
   if (Number.isInteger(p.wk) && p.wk >= 0 && p.wk < WEP_SKINS.length) e.wskin = p.wk;

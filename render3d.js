@@ -312,6 +312,32 @@
       if (name === 'neon') { const nm = new THREE.MeshBasicMaterial({ color: 0x00f0ff }); g.add(B(52, 1, 29, nm, 0, 2.6, 0)); g.add(B(.8, 1, 27, nm, 25.4, 13.5, 0)); }
       return { g, bm, wheels };
     }
+    /* puntatore laser: raggio + punto, per te (in mira) e per gli altri giocatori */
+    const lasers = [];
+    function laserAt(i) {
+      let l = lasers[i]; if (l) return l;
+      const beam = new THREE.Mesh(BOXG, new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a2a, depthWrite: false }));
+      beam.frustumCulled = dot.frustumCulled = false; scene.add(beam, dot); return (lasers[i] = { beam, dot });
+    }
+    const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Color();
+    function updateLasers(S, first, me, t) {
+      let n = 0; const L = S.LASERS || [];
+      for (const e of S.ents || []) {
+        if (!e.aimOn || !e.alive) continue;
+        const lk = L[e.lsk | 0]; if (lk === null || lk === undefined) continue;
+        const a = e.ang, ca = Math.cos(a), sa = Math.sin(a), mine = e === me && first, p = mine ? (S.pitch || 0) : (e.pitch || 0), cp = Math.cos(p), sp = Math.sin(p);
+        if (mine) { const c = camera.position; _a.set(c.x - sa * 7 + ca * 10, c.y - 7, c.z + ca * 7 + sa * 10); }
+        else _a.set(e.x + ca * 16, (e.z || 0) + 34, e.y + sa * 16);
+        const dist = p < -.02 ? Math.min(650, 40 / -sp) : 650;
+        _b.set(_a.x + ca * cp * dist, _a.y + sp * dist, _a.z + sa * cp * dist);
+        const l = laserAt(n++); l.beam.visible = l.dot.visible = true;
+        l.beam.position.copy(_a).lerp(_b, .5); l.beam.scale.set(.7, .7, _a.distanceTo(_b)); l.beam.lookAt(_b); l.dot.position.copy(_b);
+        if (lk < 0) _c.setHSL((t * .6) % 1, 1, .55); else _c.setHex(lk);
+        l.beam.material.color.copy(_c); l.dot.material.color.copy(_c);
+      }
+      for (let i = n; i < lasers.length; i++) lasers[i].beam.visible = lasers[i].dot.visible = false;
+    }
     let size = { w: 300, h: 300 };
     const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -14);
     let zoom = 1, shakeT = 0;
@@ -457,7 +483,7 @@
 
       // camera
       const me = S.human, first = S.fps && me && me.alive;
-      const tf = first ? (S.fov || 76) : 42; if (camera.fov !== tf) { camera.fov = tf; camera.updateProjectionMatrix(); }
+      const tf = first ? (S.fov || 76) * (1 - .4 * (S.aim || 0)) : 42; if (camera.fov !== tf) { camera.fov = tf; camera.updateProjectionMatrix(); }
       vm.visible = !!first && !me.drv;
       const asp = size.w / size.h, tilt = 58 * Math.PI / 180;
       const vfov = camera.fov * Math.PI / 180;
@@ -474,14 +500,16 @@
         if (vmSkin !== (me.skin | 0)) { vmSkin = me.skin | 0; vmSk.color.set(SKINS[vmSkin % SKINS.length].tone); }
         if (vmWep !== hk + '|' + (me.wskin | 0)) { while (vmHold.children.length) vmHold.remove(vmHold.children[0]); const w = skinWeapon(heldMesh(hk, S), (S.WEP_SKINS || [])[me.wskin | 0]); w.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); } }); vmHold.add(w); vmWep = hk + '|' + (me.wskin | 0); }
         const wd = (hk.indexOf('w:') === 0) ? S.WEP[hk.slice(2)] : null, sw = me.cd > 0 ? Math.min(1, me.cd * 4) : 0;
-        vmHold.scale.setScalar(.55); vmHold.position.set(7, -8, -14 + sw * (wd && wd.melee ? 4 : 2));
-        vmHold.rotation.set(wd && wd.melee ? -sw * .9 : 0, Math.PI / 2 + .1, wd && wd.melee ? 0 : 0);
+        const ad = wd && !wd.melee ? (S.aim || 0) : 0; // mira: l'arma si centra
+        vmHold.scale.setScalar(.55); vmHold.position.set(7 - 6.4 * ad, -8 + 2.8 * ad, -14 - ad + sw * (wd && wd.melee ? 4 : 2));
+        vmHold.rotation.set(wd && wd.melee ? -sw * .9 : 0, Math.PI / 2 + .1 * (1 - ad), 0);
       } else {
         const zc = (me && me.zv) || 0;
         camera.position.set(S.cam.x + sx, 10 + zc + Math.sin(tilt) * dist, S.cam.y + Math.cos(tilt) * dist + sz);
         camera.lookAt(S.cam.x + sx, 10 + zc, S.cam.y + sz);
       }
       camera.updateMatrixWorld();
+      updateLasers(S, first, me, t);
 
       // vulcano e lava
       const erupt = volc.state !== 'calm';
@@ -685,7 +713,7 @@
 
     const v3 = new THREE.Vector3();
     return {
-      dbg: () => ({ cam: camera.position.toArray(), dir: camera.getWorldDirection(new THREE.Vector3()).toArray(), far: camera.far, children: world.children.length, fov: camera.fov }),
+      dbg: () => ({ lasers: lasers.filter(l => l.beam.visible).length, cam: camera.position.toArray(), dir: camera.getWorldDirection(new THREE.Vector3()).toArray(), far: camera.far, children: world.children.length, fov: camera.fov }),
       resize(w, h, dpr) { size.w = w; size.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, true); camera.aspect = w / h; camera.updateProjectionMatrix(); },
       render,
       zoomBy(f) { zoom = Math.max(.6, Math.min(1.9, zoom * f)); },

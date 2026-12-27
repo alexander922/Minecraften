@@ -66,6 +66,8 @@ Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.
 
 ## Novità v12
 - **Ospiti (guest)**: il pulsante "Gioca come ospite" entra senza email/password (login anonimo Supabase, nome `Guest_1234`). Gli ospiti possono creare/entrare nei party e fare partite veloci; le statistiche non vengono salvate. Serve abilitare *Authentication → Sign In / Providers → Allow anonymous sign-ins*. `minecraften_purge_guests()` elimina gli ospiti inattivi da 7 giorni.
+- **Mira (ADS)**: tieni premuto **Z** (o tocca 🎯 su telefono) con un'arma da fuoco: zoom, dispersione ridotta a un quarto, movimento al 65%, arma centrata. Test: `node tests/aim.js`.
+- **Skin del mirino** (croce, punto, cerchio, mirino verde, quadrato oro, cuore) e **puntatore laser** (rosso, verde, blu, viola, oro, arcobaleno, o spento): si scelgono in *Personalizza* e si sbloccano con uccisioni, vittorie e punti. Il laser lo vedono anche gli altri giocatori mentre mirano. Sono solo estetica, salvate nel browser.
 - **Armi e auto più realistiche**: materiali PBR (colore, ruvidità, metallicità, normal map procedurale per metallo spazzolato e venature del legno) con riflessi del cielo e del sole generati dal gioco. I blocchi restano in stile voxel per tenere alte le prestazioni.
 - **Fix touch**: gli stick virtuali si azzerano al cambio visuale, rotazione, blur, `pointercancel` e perdita di capture, così un tocco "perso" non blocca più il movimento; i dispositivi a puntatore grossolano che segnalano `mouse` sono trattati come touch. Test: `NODE_PATH=$(npm root -g) node tests/touch.js`.
 
