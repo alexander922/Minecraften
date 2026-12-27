@@ -75,6 +75,39 @@
 
   const matCache = new Map();
   function lam(key, opts) { let m = matCache.get(key); if (!m) { m = new THREE.MeshLambertMaterial(opts); matCache.set(key, m); } return m; }
+  /* ---- materiali PBR (albedo = color, roughness, metalness, normal map procedurale) ---- */
+  let envTex = null; const pbrMats = [];
+  const normalCache = {};
+  function normalMap(kind) { // altezza -> normali; 'brushed' = metallo spazzolato, 'wood' = venature
+    if (normalCache[kind]) return normalCache[kind];
+    const N = 64, h = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) h[y * N + x] = kind === 'wood' ? vnoise(x * .35, y * 2.2, 4) : vnoise(x * 3.2, y * .5, 4) * .6 + vnoise(x * 6, y * 6, 4) * .4;
+    const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), k = 2.2;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N], dy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x];
+      let nx = -dx * k, ny = -dy * k, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+      const i = (y * N + x) * 4; im.data[i] = (nx * .5 + .5) * 255; im.data[i + 1] = (ny * .5 + .5) * 255; im.data[i + 2] = (nz * .5 + .5) * 255; im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return (normalCache[kind] = t);
+  }
+  function pbr(key, o) {
+    let m = matCache.get(key); if (m) return m;
+    o = Object.assign({ metalness: .6, roughness: .45, nmap: 'brushed', envMapIntensity: .7 }, o);
+    const nm = o.nmap; delete o.nmap;
+    m = new THREE.MeshStandardMaterial(o); if (nm) { m.normalMap = normalMap(nm); m.normalScale.set(.5, .5); }
+    if (envTex) m.envMap = envTex; pbrMats.push(m); matCache.set(key, m); return m;
+  }
+  function makeEnv(renderer) { // cielo + terra + sole -> riflessi plausibili (PMREM)
+    const sc = new THREE.Scene(), geo = new THREE.SphereGeometry(50, 32, 16), pos = geo.attributes.position, cs = new Float32Array(pos.count * 3);
+    const top = new THREE.Color(0x5f9dff), hor = new THREE.Color(0xeaf3ff), gnd = new THREE.Color(0x6a5a48), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 50; if (y > 0) c.copy(hor).lerp(top, Math.pow(y, .55)); else c.copy(hor).lerp(gnd, Math.min(1, -y * 2.2)); cs[i * 3] = c.r; cs[i * 3 + 1] = c.g; cs[i * 3 + 2] = c.b; }
+    geo.setAttribute('color', new THREE.BufferAttribute(cs, 3));
+    sc.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    const sunM = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 8, 6.5) })); sunM.position.set(-22, 38, 17); sc.add(sunM);
+    const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(sc, .02); pm.dispose();
+    envTex = rt.texture; for (const m of pbrMats) { m.envMap = envTex; m.needsUpdate = true; }
+  }
   const colCache = new Map();
   function col(c) { let v = colCache.get(c); if (!v) { v = new THREE.Color(c); colCache.set(c, v); } return v; }
 
@@ -96,14 +129,14 @@
   /* ---------- armi in mano (avanti = +x) ---------- */
   function weaponMesh(k) {
     const g = new THREE.Group();
-    const dark = lam('wd', { color: 0x2c2c30 }), steel = lam('ws', { color: 0xdfe4ea }), brown = lam('wb', { color: 0x8a5a2b });
+    const dark = pbr('wd', { color: 0x2c2c30, metalness: .85, roughness: .38 }), steel = pbr('ws', { color: 0xdfe4ea, metalness: 1, roughness: .2 }), brown = pbr('wb', { color: 0x8a5a2b, metalness: 0, roughness: .82, nmap: 'wood' });
     if (k === 'knife') { g.add(box(5, 2, 3, brown, 0, 0, 0)); g.add(box(15, 2, 4, steel, 10, 0, 0)); }
-    else if (k === 'sword_i') { g.add(box(5, 2, 3, brown, 0, 0, 0)); g.add(box(3, 3, 11, dark, 5, 0, 0)); g.add(box(26, 2, 5, lam('wi', { color: 0xc9ccd1 }), 18, 0, 0)); }
-    else if (k === 'sword_d') { g.add(box(5, 2, 3, brown, 0, 0, 0)); g.add(box(3, 3, 12, dark, 5, 0, 0)); g.add(box(30, 2.5, 6, lam('wdi', { color: 0x4de8e0, emissive: 0x0a5a58 }), 20, 0, 0)); }
-    else if (k === 'stecco') { g.add(box(34, 3, 3, brown, 14, 0, 0)); g.add(box(6, 6, 6, lam('wst', { color: 0xffd24d, emissive: 0x8a6a00 }), 33, 0, 0)); }
+    else if (k === 'sword_i') { g.add(box(5, 2, 3, brown, 0, 0, 0)); g.add(box(3, 3, 11, dark, 5, 0, 0)); g.add(box(26, 2, 5, pbr('wi', { color: 0xc9ccd1, metalness: 1, roughness: .26 }), 18, 0, 0)); }
+    else if (k === 'sword_d') { g.add(box(5, 2, 3, brown, 0, 0, 0)); g.add(box(3, 3, 12, dark, 5, 0, 0)); g.add(box(30, 2.5, 6, pbr('wdi', { metalness: .3, roughness: .15, color: 0x4de8e0, emissive: 0x0a5a58 }), 20, 0, 0)); }
+    else if (k === 'stecco') { g.add(box(34, 3, 3, brown, 14, 0, 0)); g.add(box(6, 6, 6, pbr('wst', { metalness: .9, roughness: .3, color: 0xffd24d, emissive: 0x8a6a00 }), 33, 0, 0)); }
     else if (k === 'pistol') { g.add(box(14, 6, 5, dark, 6, 0, 0)); g.add(box(5, 9, 5, dark, 1, -5, 0)); }
-    else if (k === 'mg') { g.add(box(26, 7, 6, dark, 10, 0, 0)); g.add(box(6, 12, 5, dark, 6, -7, 0)); g.add(box(4, 3, 4, lam('wmg', { color: 0xd9a21a }), 20, 3, 0)); }
-    else { g.add(box(38, 10, 10, lam('wbz', { color: 0x3f6b2a }), 14, 2, 0)); g.add(box(6, 13, 13, lam('wbz2', { color: 0xff8a1a, emissive: 0x602800 }), 34, 2, 0)); g.add(box(8, 6, 4, dark, 8, 10, 0)); }
+    else if (k === 'mg') { g.add(box(26, 7, 6, dark, 10, 0, 0)); g.add(box(6, 12, 5, dark, 6, -7, 0)); g.add(box(4, 3, 4, pbr('wmg', { metalness: .9, roughness: .3, color: 0xd9a21a }), 20, 3, 0)); }
+    else { g.add(box(38, 10, 10, pbr('wbz', { metalness: .5, roughness: .55, color: 0x3f6b2a }), 14, 2, 0)); g.add(box(6, 13, 13, pbr('wbz2', { metalness: .4, roughness: .5, color: 0xff8a1a, emissive: 0x602800 }), 34, 2, 0)); g.add(box(8, 6, 4, dark, 8, 10, 0)); }
     return g;
   }
 
@@ -231,6 +264,7 @@
     catch (e) { return null; }
     if (!renderer.getContext()) return null;
     renderer.setClearColor(0x0a1630, 1);
+    try { makeEnv(renderer); } catch (e) { envTex = null; }
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 1, 1, 9000);
     const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(42, 1, .5, 400); vmScene.add(new THREE.HemisphereLight(0xeaf3ff, 0x8a7a68, 2.1)); { const dl = new THREE.DirectionalLight(0xfff2d8, 1.4); dl.position.set(-30, 60, 40); vmScene.add(dl); }
@@ -266,12 +300,12 @@
       ents: new Map(), mobs: [], pk: [], bul: [], tnt: [], bridges: [], blocks: new Map(), rings: [], cores: [], lucky: [], bombs: [], cars: new Map(), dying: []
     };
     function makeCar(name) {
-      const g = new THREE.Group(), L = c => new THREE.MeshLambertMaterial(c), B = (w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z);
+      const g = new THREE.Group(), L = c => new THREE.MeshLambertMaterial(c), P = c => { const m = new THREE.MeshStandardMaterial(Object.assign({ metalness: .65, roughness: .3, envMapIntensity: .9 }, c)); if (envTex) m.envMap = envTex; pbrMats.push(m); return m; }, B = (w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z);
       const base = { base: 0xd8dde3, strisce: 0xc0342a, fiamme: 0x1c1c22, neon: 0x10141c, oro: 0xffc83a, arcobaleno: 0xff4d4d }[name] || 0xd8dde3;
-      const bm = L({ color: base }); if (name === 'oro') { bm.emissive = new THREE.Color(0x5a4200); bm.emissiveIntensity = .6; }
+      const bm = P({ color: base }); if (name === 'oro') { bm.emissive = new THREE.Color(0x5a4200); bm.emissiveIntensity = .6; }
       g.add(B(50, 9, 27, bm, 0, 9, 0), B(40, 3, 23, bm, 0, 15, 0)); g.add(B(22, 9, 22, L({ color: 0x1a3550 }), -4, 19, 0), B(20, 2, 20, bm, -4, 24.5, 0));
       g.add(B(2, 4, 6, new THREE.MeshBasicMaterial({ color: 0xfff3b0 }), 25.2, 11, -8), B(2, 4, 6, new THREE.MeshBasicMaterial({ color: 0xfff3b0 }), 25.2, 11, 8), B(2, 4, 6, new THREE.MeshBasicMaterial({ color: 0xff2030 }), -25.2, 11, -8), B(2, 4, 6, new THREE.MeshBasicMaterial({ color: 0xff2030 }), -25.2, 11, 8));
-      const wm = L({ color: 0x151515 }); const wheels = [];
+      const wm = P({ color: 0x151515, metalness: .1, roughness: .9 }); const wheels = [];
       for (const [x, z] of [[15, 14], [15, -14], [-15, 14], [-15, -14]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 5, 12), wm); w.rotation.x = Math.PI / 2; w.position.set(x, 6.5, z); g.add(w); wheels.push(w); }
       if (name === 'strisce') { const wm2 = new THREE.MeshBasicMaterial({ color: 0xffffff }); g.add(B(50, .6, 4, wm2, 0, 14.1, -5), B(50, .6, 4, wm2, 0, 14.1, 5)); }
       if (name === 'fiamme') { const fm = new THREE.MeshBasicMaterial({ color: 0xff7a1a }), fm2 = new THREE.MeshBasicMaterial({ color: 0xffd23a }); for (const sd of [-1, 1]) { g.add(B(18, 4, .6, fm, 14, 9, 13.8 * sd), B(10, 2.4, .6, fm2, 17, 9, 14 * sd), B(5, 1.4, .6, fm2, 20, 9, 14.2 * sd)); } }
