@@ -1,0 +1,2 @@
+- [2026-12-27] Mistake: harness touch con CDP Input.dispatchTouchEvent dava clientX=-1 e sembrava riprodurre il bug | Cause: coordinate CDP non affidabili con emulazione mobile | Rule: per testare gli stick inviare PointerEvent sintetici sul canvas e confermare che il test fallisca sul codice vecchio prima di fidarsi.
+- [2026-12-27] Mistake: DB Supabase irraggiungibile (apply_migration timeout) | Cause: progetto free in pausa (status INACTIVE) | Rule: prima di toccare il DB controllare list_projects; se INACTIVE chiamare restore_project e attendere ACTIVE_HEALTHY.

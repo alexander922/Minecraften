@@ -58,13 +58,39 @@ create trigger minecraften_party_size before insert on public.minecraften_party_
 -- cosi' gli utenti degli altri giochi del progetto non vengono toccati.
 create or replace function public.minecraften_handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
+declare v_name text; v_try int := 0;
 begin
   if coalesce(new.raw_user_meta_data ->> 'game', '') = 'minecraften' then
-    insert into public.minecraften_profiles (id, username)
-    values (new.id, new.raw_user_meta_data ->> 'username');
+    if coalesce(new.raw_user_meta_data ->> 'guest', '') = 'true' or new.is_anonymous then
+      loop -- ospite: nome Guest_NNNN univoco
+        v_name := 'Guest_' || (1000 + floor(random() * 9000))::int::text;
+        exit when not exists (select 1 from public.minecraften_profiles where lower(username) = lower(v_name));
+        v_try := v_try + 1;
+        if v_try > 30 then v_name := 'Guest_' || substr(replace(new.id::text, '-', ''), 1, 8); exit; end if;
+      end loop;
+      insert into public.minecraften_profiles (id, username) values (new.id, v_name);
+    else
+      insert into public.minecraften_profiles (id, username)
+      values (new.id, new.raw_user_meta_data ->> 'username');
+    end if;
   end if;
   return new;
 end $$;
+
+-- elimina gli ospiti inattivi da 7 giorni (da lanciare a mano o con pg_cron)
+create or replace function public.minecraften_purge_guests()
+returns int language plpgsql security definer set search_path = public, auth as $$
+declare n int;
+begin
+  with d as (
+    delete from auth.users u
+     where u.is_anonymous and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '7 days'
+       and exists (select 1 from public.minecraften_profiles p where p.id = u.id)
+    returning 1)
+  select count(*) into n from d;
+  return n;
+end $$;
+revoke all on function public.minecraften_purge_guests() from public, anon, authenticated;
 drop trigger if exists minecraften_on_auth_user_created on auth.users;
 create trigger minecraften_on_auth_user_created after insert on auth.users
   for each row execute function public.minecraften_handle_new_user();

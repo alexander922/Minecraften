@@ -222,7 +222,7 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
     <div class="mgrid"><button class="pbtn" id="bCust">🎨 Personalizza (auto, armi)</button><button class="pbtn" id="bSettings">⚙️ Impostazioni</button></div>
     <div id="gfxState" class="sub" style="text-align:center;margin-top:6px"></div>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 11 · clic per usare, icone, animazioni</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 12 · ospiti nei party, fix touch</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -231,7 +231,8 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
         <input id="inPass" type="password" placeholder="Password (min 6 caratteri)" autocomplete="current-password">
         <input id="inUser" placeholder="Nome giocatore (solo registrazione)" maxlength="16" autocomplete="nickname">
         <div class="row"><button class="pbtn" id="bLogin">Accedi</button><button class="pbtn" id="bSignup">Registrati</button></div>
-        <div class="sub"><a href="#" id="bReset" style="color:#9cd0ff">Password dimenticata?</a> · per registrarti compila anche il nome giocatore</div>
+        <button class="pbtn" id="bGuest" style="width:100%;margin-top:6px">👤 Gioca come ospite (senza account)</button>
+        <div class="sub"><a href="#" id="bReset" style="color:#9cd0ff">Password dimenticata?</a> · per registrarti compila anche il nome giocatore · gli ospiti possono entrare nei party ma le statistiche non vengono salvate</div>
       </div>
       <div id="onHome" style="display:none">
         <div id="onWho"></div>
@@ -271,9 +272,9 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=11"></script>
-<script src="render3d.js?v=11"></script>
-<script src="audio.js?v=11"></script>
+<script src="vendor/three.min.js?v=12"></script>
+<script src="render3d.js?v=12"></script>
+<script src="audio.js?v=12"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -524,6 +525,7 @@ function spawnEnt(e, keep) {
   e.cd = .5; e.respawnT = 0; e.goal = null; e.inv = 2;
 }
 function newGame(size, players, mapId) {
+  resetSticks();
   applyMap(mapId || (window.MKMaps ? window.MKMaps.getSelected() : 'vulcano'));
   players = players || [{ uid: 'local', name: 'Tu' }];
   size = Math.max(size, players.length);
@@ -1257,7 +1259,7 @@ function endGame(t, s, noRecord) {
   ended = true; SFX(t.indexOf('Vittoria') === 0 ? 'win' : 'lose', null, null, 1); $('#endT').textContent = t; $('#endS').textContent = s; $('#end').classList.add('on'); closeShop();
   if (net.active) {
     net.endInfo = [t, s];
-    if (!noRecord && net.sb && net.user) net.sb.rpc('minecraften_record_result2', { p_won: t.indexOf('Vittoria') === 0, p_kills: (human && human.kills) | 0 }).then(() => loadProf(), () => {});
+    if (!noRecord && net.sb && net.user && !net.user.is_anonymous) net.sb.rpc('minecraften_record_result2', { p_won: t.indexOf('Vittoria') === 0, p_kills: (human && human.kills) | 0 }).then(() => loadProf(), () => {});
   }
 }
 
@@ -1462,7 +1464,7 @@ function resize() {
   scale = Math.max(.45, Math.min(vw, vh) / 700);
 }
 window.addEventListener('resize', resize);
-window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+window.addEventListener('orientationchange', () => { resetSticks(); setTimeout(resize, 150); });
 if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 
 function stickMove(s, ev) {
@@ -1470,12 +1472,15 @@ function stickMove(s, ev) {
   dx *= k; dy *= k; s.x = dx / R; s.y = dy / R;
   s.el.firstElementChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
 }
+const COARSE = (() => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches); } catch (e) { return false; } })();
+const isTouchEv = ev => ev.pointerType === 'touch' || ev.pointerType === 'pen' || (COARSE && ev.pointerType === 'mouse');
+function resetSticks() { for (const s of [sticks.L, sticks.R]) if (s.active) stickEnd(s); touchFire = false; }
 function stickEnd(s) { s.active = false; s.id = -1; s.x = s.y = 0; s.el.style.display = 'none'; s.el.firstElementChild.style.transform = ''; }
 cv.addEventListener('pointerdown', ev => {
   if (paused) return;
-  if (ev.pointerType === 'mouse' && R3 && fps && document.pointerLockElement !== cv) { try { cv.requestPointerLock(); mouse.lockedOnce = true; } catch (e) {} mouse.has = true; return; }
-  if (ev.pointerType === 'mouse' && ev.button === useBtn()) { mouse.right = true; rtT = 0; rightClick(); return; }
-  if (ev.pointerType === 'mouse') { if (ev.button === atkBtn()) mouse.down = true; mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.has = true; return; }
+  if (!isTouchEv(ev) && R3 && fps && document.pointerLockElement !== cv) { try { cv.requestPointerLock(); mouse.lockedOnce = true; } catch (e) {} mouse.has = true; return; }
+  if (!isTouchEv(ev) && ev.button === useBtn()) { mouse.right = true; rtT = 0; rightClick(); return; }
+  if (!isTouchEv(ev)) { if (ev.button === atkBtn()) mouse.down = true; mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.has = true; return; }
   touchMode = true; document.body.classList.add('touch');
   let s = ev.clientX < vw * .5 ? sticks.L : sticks.R;
   if (s.active) { s = s === sticks.L ? sticks.R : sticks.L; if (s.active) return; }
@@ -1489,19 +1494,22 @@ function syncButtons(ev) { // lo stato dei tasti viene sempre riallineato a ev.b
 }
 function clearButtons() { mouse.down = false; mouse.right = false; }
 cv.addEventListener('pointermove', ev => {
-  if (ev.pointerType === 'mouse') syncButtons(ev);
-  if (ev.pointerType === 'mouse' && R3 && fps && human && human.alive && !paused && (document.pointerLockElement === cv)) { const sn = .0012 + SET.sens / 50 * .0015; human.ang += (ev.movementX || 0) * sn; pitch = Math.max(-.8, Math.min(.8, pitch - (ev.movementY || 0) * sn * (SET.invY ? -1 : 1))); mouse.has = true; return; }
-  if (ev.pointerType === 'mouse') { mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.has = true; return; }
+  if (!isTouchEv(ev)) syncButtons(ev);
+  if (!isTouchEv(ev) && R3 && fps && human && human.alive && !paused && (document.pointerLockElement === cv)) { const sn = .0012 + SET.sens / 50 * .0015; human.ang += (ev.movementX || 0) * sn; pitch = Math.max(-.8, Math.min(.8, pitch - (ev.movementY || 0) * sn * (SET.invY ? -1 : 1))); mouse.has = true; return; }
+  if (!isTouchEv(ev)) { mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.has = true; return; }
   for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickMove(s, ev);
 });
 const up = ev => {
-  if (ev.pointerType === 'mouse') { syncButtons(ev); if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; return; }
+  if (!isTouchEv(ev)) { syncButtons(ev); if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; return; }
   for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickEnd(s);
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-window.addEventListener('pointerup', ev => { if (ev.pointerType === 'mouse') { syncButtons(ev); if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; } }, true);
+window.addEventListener('pointerup', ev => { if (isTouchEv(ev)) for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickEnd(s); if (!isTouchEv(ev)) { syncButtons(ev); if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; } }, true);
 window.addEventListener('mouseup', ev => { syncButtons(ev); if (ev.button === atkBtn()) mouse.down = false; if (ev.button === useBtn()) mouse.right = false; }, true);
-document.addEventListener('visibilitychange', clearButtons);
+document.addEventListener('visibilitychange', () => { clearButtons(); resetSticks(); });
+window.addEventListener('blur', resetSticks);
+window.addEventListener('pointercancel', ev => { if (isTouchEv(ev)) for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickEnd(s); }, true);
+cv.addEventListener('lostpointercapture', ev => { if (isTouchEv(ev)) for (const s of [sticks.L, sticks.R]) if (s.active && s.id === ev.pointerId) stickEnd(s); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('blur', () => { keys.clear(); clearButtons(); });
 window.addEventListener('wheel', ev => { if (paused || !human || shopOpen || invOpen) return; if (R3 && !fps && ev.target === cv && ev.ctrlKey) return; cycleSlot(ev.deltaY > 0 ? 1 : -1); }, { passive: true });
@@ -1631,7 +1639,7 @@ $('#setReset').addEventListener('click', () => {
 // l'audio parte al primo gesto dell'utente
 { const go = () => { if (window.MKAudio && MKAudio.init()) { MKAudio.startMusic(); applySettings(); } window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true); }; window.addEventListener('pointerdown', go, true); window.addEventListener('keydown', go, true); }
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.mode,.pbtn,.go,.it,.slot,.btn')) SFX('click', null, null, .5); }, true);
-function setView(f) { fps = f; document.body.classList.toggle('fps', f); if (!f && document.exitPointerLock) { selfUnlock = true; document.exitPointerLock(); } }
+function setView(f) { resetSticks(); fps = f; document.body.classList.toggle('fps', f); if (!f && document.exitPointerLock) { selfUnlock = true; document.exitPointerLock(); } }
 tap('#zView', () => { if (R3) setView(!fps); });
 { const bf = $('#bFire'); bf.addEventListener('pointerdown', ev => { touchFire = true; ev.preventDefault(); }); const bu = () => { touchFire = false; }; bf.addEventListener('pointerup', bu); bf.addEventListener('pointercancel', bu); bf.addEventListener('pointerleave', bu); }
 document.addEventListener('pointerlockchange', () => {
@@ -1650,6 +1658,7 @@ tap('#bMenu', showMenu);
 tap('#bResume', () => { paused = false; $('#menu').classList.remove('on'); relock(); });
 
 function showMenu() {
+  resetSticks();
   closeSettings();
   if (net.active && !ended) { if (confirm('Uscire dalla partita online? Un bot prenderà il tuo posto.')) backToMenu(); return; }
   releaseMouse(); paused = true; $('#menu').classList.add('on'); showOnline();
@@ -1785,6 +1794,7 @@ function netInit() {
   net.sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(newPass, 300); });
   $('#bLogin').addEventListener('click', login);
   $('#bSignup').addEventListener('click', signup);
+  $('#bGuest').addEventListener('click', guestLogin);
   $('#bLogout').addEventListener('click', logout);
   $('#bQuick').addEventListener('click', quickMatch);
   $('#bCreate').addEventListener('click', createParty);
@@ -1800,7 +1810,7 @@ function showOnline() {
   $('#onParty').style.display = net.user && net.party ? 'block' : 'none';
   $('#goBtn').style.display = net.party ? 'none' : '';
   if (net.user && !prof && !net.profLoading) { net.profLoading = true; loadProf().finally(() => { net.profLoading = false; }); } else if (!net.user) { prof = null; renderProfStrip(); }
-  if (net.user) { const md = net.user.user_metadata || {}; $('#onWho').textContent = '👤 ' + (md.username || net.user.email); }
+  if (net.user) { const md = net.user.user_metadata || {}; net.guest = !!net.user.is_anonymous; $('#onWho').textContent = net.guest ? '👤 ' + (net.guestName || 'Ospite') + ' (ospite · statistiche non salvate)' : '👤 ' + (md.username || net.user.email); if (net.guest && !net.guestName) net.sb.from('minecraften_profiles').select('username').eq('id', net.user.id).maybeSingle().then(r => { if (r.data) { net.guestName = r.data.username; showOnline(); } }); }
   if (net.party) { $('#pCode').textContent = net.party.code; $('#bStart').style.display = net.host ? '' : 'none'; }
 }
 async function signup() {
@@ -1816,6 +1826,15 @@ async function signup() {
   lsSet('mk_email', email);
   if (!data.session) return sbMsg('Controlla la tua email per confermare la registrazione, poi accedi.');
   net.user = data.user; sbMsg(''); showOnline();
+}
+async function guestLogin() {
+  sbMsg('Accesso come ospite…');
+  const { data, error } = await net.sb.auth.signInAnonymously({ options: { data: { game: GAME, guest: true } } });
+  if (error) return sbMsg(/anonymous/i.test(error.message) ? 'Gli ospiti non sono ancora attivi su questo server (serve abilitare "Anonymous sign-ins" in Supabase).' : errIt(error.message));
+  net.user = data.user; net.guest = true; sbMsg('');
+  const pr = await net.sb.from('minecraften_profiles').select('username').eq('id', net.user.id).maybeSingle();
+  if (!pr.data) { await net.sb.auth.signOut(); net.user = null; net.guest = false; showOnline(); return sbMsg('Impossibile creare il profilo ospite, riprova.'); }
+  net.guestName = pr.data.username; showOnline();
 }
 async function login() {
   sbMsg('Accesso…');

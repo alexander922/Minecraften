@@ -64,6 +64,10 @@ Gioco indipendente, non affiliato a Mojang Studios, Microsoft o Minecraft.
 - **Profilo online**: uccisioni, vittorie e punti si accumulano (non si consumano) nelle partite online e sbloccano **skin di auto e armi** (menu 🎨 Personalizza). Le regole di sblocco sono verificate dal database.
 - **Menu rinnovato**: mappe a schede, profilo, accessi rapidi.
 
+## Novità v12
+- **Ospiti (guest)**: il pulsante "Gioca come ospite" entra senza email/password (login anonimo Supabase, nome `Guest_1234`). Gli ospiti possono creare/entrare nei party e fare partite veloci; le statistiche non vengono salvate. Serve abilitare *Authentication → Sign In / Providers → Allow anonymous sign-ins*. `minecraften_purge_guests()` elimina gli ospiti inattivi da 7 giorni.
+- **Fix touch**: gli stick virtuali si azzerano al cambio visuale, rotazione, blur, `pointercancel` e perdita di capture, così un tocco "perso" non blocca più il movimento; i dispositivi a puntatore grossolano che segnalano `mouse` sono trattati come touch. Test: `NODE_PATH=$(npm root -g) node tests/touch.js`.
+
 ## Novità v11
 - Tasto **F rimosso**: negozio, fornace e auto si usano con il clic "usa" (sinistro di default). Auto: clic o `G` per salire/scendere (corretto anche per chi gioca online).
 - **Icone pixel-art** per armi, blocchi, pozioni, lingotti e potenziamenti in negozio, hotbar e inventario.
