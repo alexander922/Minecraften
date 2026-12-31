@@ -140,10 +140,26 @@
     return g;
   }
 
+  /* armatura: il materiale della placca dipende dalla skin, ma i "segni" (bordi, gemma, borchie) hanno sempre il colore del minerale e il numero di borchie = livello */
+  const TIERC = [0, 0xc9ccd1, 0xffd24d, 0x4de8e0];
+  function applyArmor(o, tier, skin, S) {
+    o.armor = tier; o.ask = skin; o.helmet.visible = o.chest.visible = tier > 0;
+    for (const grp of [o.helmet, o.chest]) { while (grp.children.length) grp.remove(grp.children[0]); }
+    if (tier < 1) return;
+    const tc = TIERC[tier], plateCol = (S.ARM_COLS && S.ARM_COLS[skin]) || 0, classic = !plateCol;
+    const plate = lam('arp' + tier + '_' + skin, classic ? { color: tc, emissive: tier === 3 ? 0x0a5a58 : 0 } : { color: plateCol });
+    const trim = lam('art' + tier, { color: tc, emissive: tier === 3 ? 0x108a86 : tier === 2 ? 0x4a3a00 : 0x222222 });
+    const dark = lam('ard' + tier + '_' + skin, { color: classic ? new THREE.Color(tc).multiplyScalar(.55).getHex() : new THREE.Color(plateCol).multiplyScalar(.6).getHex() });
+    o.helmet.add(box(17, 6, 17, plate, 1, 49, 0), box(17.6, 1.6, 17.6, trim, 1, 47.6, 0), box(2, 5, 8, trim, 9.6, 49.5, 0), box(2.2, 3, 3, dark, 10.2, 49.5, 5.4), box(2.2, 3, 3, dark, 10.2, 49.5, -5.4));
+    o.chest.add(box(11.5, 12, 21.5, plate, 0, 28, 0), box(11.9, 1.8, 22, trim, 0, 33, 0), box(11.9, 1.8, 22, trim, 0, 23.2, 0), box(12.4, 4, 4, trim, 0, 28.5, 0), box(5, 2, 24, dark, 0, 34.4, 0));
+    for (let i = 0; i < tier; i++) o.chest.add(box(1.4, 1.8, 1.8, trim, 6.3, 25.3, (i - (tier - 1) / 2) * 3.4)); // borchie = livello del minerale
+    o.chest.add(box(1.2, 3.4, 3.4, trim, 6.4, 29.8, 0)); // gemma del minerale sul petto
+  }
   const WSK = { oro: [0xffd24d, 0x6a4a00], ghiaccio: [0x9fe6ff, 0x1a5a7a], lava: [0xff5a1a, 0x7a1a00], neon: [0x00f0ff, 0x006a70], galassia: [0x7a4cff, 0x2a0a7a] };
+  const WFIN = { oro: [1, .14], ghiaccio: [.15, .04], lava: [.2, .8], neon: [.5, .25], galassia: [.9, .2] }; // metallicità, ruvidità per skin
   function skinWeapon(g, name) {
     const t = WSK[name]; if (!t) return g; const tc = new THREE.Color(t[0]);
-    g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(tc, .7); if (o.material.emissive) { o.material.emissive.setHex(t[1]); o.material.emissiveIntensity = .9; } } });
+    g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(tc, .7); if (o.material.isMeshStandardMaterial) { const f = WFIN[name]; if (f) { o.material.metalness = f[0]; o.material.roughness = f[1]; } } if (o.material.emissive) { o.material.emissive.setHex(t[1]); o.material.emissiveIntensity = .9; } } });
     return g;
   }
   function heldMesh(key, S) {
@@ -234,7 +250,7 @@
     const arm = new THREE.Group(); arm.position.set(4, 27, 13);
     arm.add(box(15, 7, 7, mats.skin, 6, 0, 0), box(7.6, 7.6, 7.6, mats.body, 1, 0, 0));
     const hold = new THREE.Group(); hold.position.set(13, 0, 0); arm.add(hold);
-    const helmet = box(17, 6, 17, lam('arm1', { color: 0xc9ccd1 }), 1, 49, 0), chest = box(11.5, 12, 21.5, lam('arm1', { color: 0xc9ccd1 }), 0, 28, 0);
+    const helmet = new THREE.Group(), chest = new THREE.Group(); // riempiti da applyArmor (livello + skin)
     helmet.visible = chest.visible = false;
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(15, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .32, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = .6;
@@ -243,7 +259,7 @@
     const body = new THREE.Group(); body.add(legL, legR, torso, belt, head, armL, arm, helmet, chest);
     sk.acc(body, L);
     g.add(shadow, body, shield);
-    return { g, body, head, torso, armL, mats, headMats, side, legL, legR, arm, hold, helmet, chest, shield, wep: '', armor: -1, lx: null, ly: null, ph: 0, skin: skinId };
+    return { g, body, head, torso, armL, mats, headMats, side, legL, legR, arm, hold, helmet, chest, shield, wep: '', armor: -1, ask: -1, lx: null, ly: null, ph: 0, skin: skinId };
   }
   function makeZombie() {
     const g = new THREE.Group();
@@ -648,10 +664,7 @@
         if (o.wep !== e.wep + '|' + (e.wskin | 0)) { while (o.hold.children.length) o.hold.remove(o.hold.children[0]); o.hold.add(skinWeapon(weaponMesh(e.wep), (S.WEP_SKINS || [])[e.wskin | 0])); o.wep = e.wep + '|' + (e.wskin | 0); }
         const swing = e.cd > 0 ? Math.min(1, e.cd * 5) : 0;
         o.arm.rotation.z = (WEPMELEE(S, e.wep) ? -swing * 1.5 + .1 : swing * .22 + sw * .08) + (e.pitch || 0) * (WEPMELEE(S, e.wep) ? 0 : .7); o.arm.rotation.y = WEPMELEE(S, e.wep) ? -swing * .5 : 0;
-        if ((e.armor || 0) !== o.armor) {
-          o.armor = e.armor || 0; o.helmet.visible = o.chest.visible = o.armor > 0;
-          if (o.armor > 0) { const c = o.armor === 1 ? 0xc9ccd1 : o.armor === 2 ? 0xffd24d : 0x4de8e0; o.helmet.material = o.chest.material = lam('ar' + o.armor, { color: c, emissive: o.armor === 3 ? 0x0a5a58 : 0 }); }
-        }
+        if ((e.armor || 0) !== o.armor || (e.ask | 0) !== o.ask) applyArmor(o, e.armor || 0, e.ask | 0, S);
         const flash = e.hitT > 0 ? 0xffffff : (e.slowT > 0 ? 0x3a5a90 : (e.speedT > 0 ? 0x2a6a8a : 0));
         o.mats.body.emissive.setHex(flash); o.mats.skin.emissive.setHex(flash ? 0x555555 : 0); o.mats.legs.emissive.setHex(flash); for (const hm of o.headMats) hm.emissive.setHex(flash ? 0x555555 : 0);
         o.shield.visible = e.inv > 0;
@@ -713,7 +726,7 @@
 
     const v3 = new THREE.Vector3();
     return {
-      dbg: () => ({ lasers: lasers.filter(l => l.beam.visible).length, cam: camera.position.toArray(), dir: camera.getWorldDirection(new THREE.Vector3()).toArray(), far: camera.far, children: world.children.length, fov: camera.fov }),
+      dbg: () => ({ armors: Array.from(dyn.ents.values()).map(o => ({ tier: o.armor, ask: o.ask, helm: o.helmet.children.length, chest: o.chest.children.length, vis: o.chest.visible })), lasers: lasers.filter(l => l.beam.visible).length, cam: camera.position.toArray(), dir: camera.getWorldDirection(new THREE.Vector3()).toArray(), far: camera.far, children: world.children.length, fov: camera.fov }),
       resize(w, h, dpr) { size.w = w; size.h = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, true); camera.aspect = w / h; camera.updateProjectionMatrix(); },
       render,
       zoomBy(f) { zoom = Math.max(.6, Math.min(1.9, zoom * f)); },

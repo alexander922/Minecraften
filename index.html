@@ -209,6 +209,9 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
     <div class="cgrid" id="carGrid"></div>
     <h4>🔫 Skin delle armi</h4>
     <div class="cgrid" id="wepGrid"></div>
+    <h4>🛡️ Skin dell'armatura</h4>
+    <div class="sub">Il colore della placca cambia, ma bordi, gemma e borchie restano del colore del minerale (ferro, oro, diamante) e le borchie indicano il livello 1-3.</div>
+    <div class="cgrid" id="arGrid"></div>
     <h4>➕ Mirino</h4>
     <div class="sub">Si vede in prima persona. Mira con <b>Z</b> (tieni premuto) o con 🎯 su telefono: zoom, meno dispersione, ma ti muovi più piano.</div>
     <div class="cgrid" id="xhGrid"></div>
@@ -235,7 +238,7 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
     <div class="mgrid"><button class="pbtn" id="bCust">🎨 Personalizza (auto, armi)</button><button class="pbtn" id="bSettings">⚙️ Impostazioni</button></div>
     <div id="gfxState" class="sub" style="text-align:center;margin-top:6px"></div>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 13 · mira, laser, mirini</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 14 · skin armatura, armi più lucide</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -285,9 +288,9 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=13"></script>
-<script src="render3d.js?v=13"></script>
-<script src="audio.js?v=13"></script>
+<script src="vendor/three.min.js?v=14"></script>
+<script src="render3d.js?v=14"></script>
+<script src="audio.js?v=14"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -440,10 +443,12 @@ let prof = null; // profilo online: { username, kills, wins, points, games_playe
 const skinOk = r => !!prof && (r.k || 0) <= prof.kills && (r.w || 0) <= prof.wins && (r.p || 0) <= prof.points;
 const XH_SKINS = [['base', 'Croce', {}], ['dot', 'Punto', {}], ['ring', 'Cerchio', { k: 10 }], ['scope', 'Mirino verde', { k: 30 }], ['box', 'Quadrato oro', { w: 3 }], ['heart', 'Cuore', { p: 400 }]];
 const LS_SKINS = [['off', 'Spento', {}, null], ['rosso', 'Rosso', {}, 0xff2a2a], ['verde', 'Verde', { k: 5 }, 0x38ff6a], ['blu', 'Blu', { w: 1 }, 0x3aa0ff], ['viola', 'Viola', { k: 20 }, 0xb04cff], ['oro', 'Oro', { p: 600 }, 0xffd24d], ['arcobaleno', 'Arcobaleno', { w: 5 }, -1]];
+const ARM_SKINS = [['classic', 'Classica', {}, 0], ['notte', 'Notte', { k: 8 }, 0x23262e], ['reale', 'Rosso reale', { w: 2 }, 0xa8202a], ['bosco', 'Bosco', { k: 20 }, 0x2f7a3a], ['ghiaccio', 'Ghiaccio', { w: 4 }, 0xcfeaff], ['ombra', 'Ombra viola', { p: 500 }, 0x4a2a7a]];
 const localOk = r => (!r.k && !r.w && !r.p) || skinOk(r);
 let aimHeld = false, aimV = 0;
 const cosGet = (k, list, def) => { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return list.some(x => x[0] === v) ? v : def; };
-let XH = cosGet('mk_xh', XH_SKINS, 'base'), LASER = cosGet('mk_laser', LS_SKINS, 'rosso');
+let ARM = cosGet('mk_arm', ARM_SKINS, 'classic'), XH = cosGet('mk_xh', XH_SKINS, 'base'), LASER = cosGet('mk_laser', LS_SKINS, 'rosso');
+const armIdx = () => Math.max(0, ARM_SKINS.findIndex(x => x[0] === ARM));
 const lsIdx = () => Math.max(0, LS_SKINS.findIndex(x => x[0] === LASER));
 function applyXhair() { const x = $('#xhair'); if (x) x.className = 'xh-' + XH + (aimV > .5 ? ' ads' : ''); }
 const reqTxt = r => { const a = []; if (r.k) a.push(r.k + ' uccisioni'); if (r.w) a.push(r.w + ' vittorie'); if (r.p) a.push(r.p + ' punti'); return a.length ? 'Richiede ' + a.join(' + ') : 'Sempre disponibile'; };
@@ -984,7 +989,7 @@ function humanControl(e, dt) {
   const i = readInput(e), k = spdMul(e) * (e.car ? 2.4 : 1);
   walk(e, i.mx * 150 * k, i.my * 150 * k, dt);
   e.ang = i.ang; e.pitch = (R3 && fps) ? pitch : 0;
-  e.aimOn = !!(aimHeld && R3 && fps && !e.car && !e.drv && WEP[e.wep] && !WEP[e.wep].melee && !shopOpen && !invOpen); e.lsk = lsIdx();
+  e.aimOn = !!(aimHeld && R3 && fps && !e.car && !e.drv && WEP[e.wep] && !WEP[e.wep].melee && !shopOpen && !invOpen); e.lsk = lsIdx(); e.ask = armIdx();
   if (i.fire && !e.car) fire(e);
   if (e.car) carTick(e, dt);
 }
@@ -1315,7 +1320,7 @@ function bar(x, y, w, p, col) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x
 function draw3D() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
   aimV += ((human && human.aimOn ? 1 : 0) - aimV) * Math.min(1, lastDt * 12); if ($('#xhair').className !== 'xh-' + XH + (aimV > .5 ? ' ads' : '')) applyXhair();
-  R3.render({ aim: aimV, LASERS: LS_SKINS.map(x => x[3]), cars, CAR_SKINS: CAR_SKINS.map(x => x[0]), WEP_SKINS: WEP_SKINS.map(x => x[0]), theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
+  R3.render({ aim: aimV, ARM_COLS: ARM_SKINS.map(x => x[3]), LASERS: LS_SKINS.map(x => x[3]), cars, CAR_SKINS: CAR_SKINS.map(x => x[0]), WEP_SKINS: WEP_SKINS.map(x => x[0]), theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
   const lbl = (s, x, y, size, c) => { ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s, x, y); ctx.fillStyle = c || '#fff'; ctx.fillText(s, x, y); };
   const hb = (x, y, w, p, c) => { ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, Math.max(0, w * p), 5); };
   const fs = fps ? 13 : Math.max(10, Math.min(15, 8 + R3.scaleAt(human.x, human.y) * 10));
@@ -1639,6 +1644,7 @@ function renderCust() {
   fill('#carGrid', CAR_SKINS, 'car', carCanvas, 'car_skin'); fill('#wepGrid', WEP_SKINS, 'wep', wepCanvas, 'wep_skin');
   const loc = (id, list, cur, set, mk) => { const grid = $(id); grid.innerHTML = ''; list.forEach(row => { const [k, n, r] = row, ok = localOk(r), b = document.createElement('button'); b.className = 'cs' + (ok ? '' : ' lock') + (cur() === k ? ' sel' : ''); b.type = 'button'; b.appendChild(mk(row)); const t = document.createElement('div'); t.innerHTML = (ok ? '' : '🔒 ') + '<b>' + n + '</b><small>' + reqTxt(r) + '</small>'; b.appendChild(t); b.addEventListener('click', () => { if (!ok) return; set(k); renderCust(); SFX('click'); }); grid.appendChild(b); }); };
   const sw = (css, extra) => { const d = document.createElement('div'); d.style.cssText = 'height:34px;display:flex;align-items:center;justify-content:center;position:relative;' + (extra || ''); d.innerHTML = css; return d; };
+  loc('#arGrid', ARM_SKINS, () => ARM, k => { ARM = k; try { localStorage.setItem('mk_arm', k); } catch (e) {} }, row => { const pc = row[3] ? '#' + row[3].toString(16).padStart(6, '0') : '#c9ccd1'; const gem = c => '<i style="width:9px;height:9px;border-radius:2px;background:' + c + ';box-shadow:0 0 5px ' + c + '"></i>'; return sw('<div style="display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:6px;background:' + pc + ';border:2px solid rgba(255,255,255,.25)">' + gem('#c9ccd1') + gem('#ffd24d') + gem('#4de8e0') + '</div>'); });
   loc('#xhGrid', XH_SKINS, () => XH, k => { XH = k; try { localStorage.setItem('mk_xh', k); } catch (e) {} applyXhair(); }, row => { const d = sw('<div class="xhp xh-' + row[0] + '" style="position:relative;width:22px;height:22px"></div>'); return d; });
   loc('#lsGrid', LS_SKINS, () => LASER, k => { LASER = k; try { localStorage.setItem('mk_laser', k); } catch (e) {} }, row => { const c = row[3]; const col = c === null ? '#555' : c < 0 ? 'linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,violet)' : '#' + c.toString(16).padStart(6, '0'); return sw('<div style="width:80%;height:' + (c === null ? 2 : 5) + 'px;border-radius:3px;background:' + col + ';box-shadow:0 0 ' + (c === null ? 0 : 8) + 'px ' + (c > 0 ? '#' + c.toString(16).padStart(6, '0') : '#fff') + '"></div>'); });
 }
@@ -2031,7 +2037,7 @@ function sendSnap() {
   for (const e of ents) if (e.human && e.pid) p[e.pid] = { r: RESK.map(k => e.res[k] | 0), dk: e.alive || !e.death ? 0 : [e.death.by, e.death.wep, e.death.reason], g: WORDER.map(k => (e.guns[k] ? 1 : 0)), pb: e.ponte, u: [e.up.hp, e.up.dmg, e.up.core], dm: e.dmgMul, ar: e.armor, ap: e.apples, tn: e.tnt, po: e.pots, bl: BLKK.map(k => e.blk[k]), bs: e.blkSel };
   const sn = {
     v: [volc.state, rd(volc.R)],
-    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0, e.skin | 0, rd(e.z || 0), (e.regenT > 0 ? 1 : 0) | (e.strT > 0 ? 2 : 0) | (e.resT > 0 ? 4 : 0) | (e.invisT > 0 ? 8 : 0) | (e.car ? 16 : 0) | (e.aimOn ? 32 : 0), e.wskin | 0, e.lsk | 0]),
+    e: ents.map(e => [rd(e.x), rd(e.y), +e.ang.toFixed(2), rd(e.hp), e.maxHp, e.alive ? 1 : 0, WORDER.indexOf(e.wep), e.hitT > 0 ? 1 : 0, e.inv > 0 ? 1 : 0, +e.respawnT.toFixed(1), e.kills, e.human ? 1 : 0, e.armor, e.speedT > 0 ? 1 : 0, e.slowT > 0 ? 1 : 0, e.skin | 0, rd(e.z || 0), (e.regenT > 0 ? 1 : 0) | (e.strT > 0 ? 2 : 0) | (e.resT > 0 ? 4 : 0) | (e.invisT > 0 ? 8 : 0) | (e.car ? 16 : 0) | (e.aimOn ? 32 : 0), e.wskin | 0, e.lsk | 0, e.ask | 0]),
     cr: cars.map(c => [rd(c.x), rd(c.y), +c.ang.toFixed(2), c.driver ? c.driver.id : 0, c.skin | 0]),
     c: teams.map(t => [rd(t.core.hp), t.core.max, t.core.alive ? 1 : 0, t.gen, t.trap ? 1 : 0, t.standsOn ? 1 : 0, t.fmask | 0]),
     k: pk.map(q => [rd(q.x), rd(q.y), q.type === 'weapon' ? q.key : q.type, q.amt || 1]),
@@ -2069,7 +2075,7 @@ function applySnap(s) {
     const h = !!a[11];
     if (e.human && !h) e.name += '🤖'; else if (!e.human && h) e.name = e.name.replace('🤖', '');
     e.human = h;
-    e.tz = a[16] || 0; { const fb = a[17] | 0; e.regenT = fb & 1; e.strT = fb & 2; e.resT = fb & 4; e.invisT = fb & 8; e.drv = !!(fb & 16); e.wskin = a[18] | 0; e.lsk = a[19] | 0; if (e !== human) e.aimOn = !!(fb & 32); } e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0; if (e !== human) e.skin = a[15] | 0;
+    e.tz = a[16] || 0; { const fb = a[17] | 0; e.regenT = fb & 1; e.strT = fb & 2; e.resT = fb & 4; e.invisT = fb & 8; e.drv = !!(fb & 16); e.wskin = a[18] | 0; e.lsk = a[19] | 0; e.ask = a[20] | 0; if (e !== human) e.aimOn = !!(fb & 32); } e.armor = a[12] || 0; e.speedT = a[13] ? 1 : 0; e.slowT = a[14] ? 1 : 0; if (e !== human) e.skin = a[15] | 0;
   });
   cars = (s.cr || []).map(q => ({ x: q[0], y: q[1], ang: q[2], driver: q[3] ? { id: q[3] } : null, skin: q[4] | 0 }));
   s.c.forEach((c, i) => { const t = teams[i]; t.core.hp = c[0]; t.core.max = c[1]; t.core.alive = !!c[2]; t.gen = c[3]; t.trap = !!c[4]; t.standsOn = !!c[5]; t.fmask = c[6] | 0; });
@@ -2106,7 +2112,7 @@ function clientSend(dt) {
   if (!human || !net.ch || net.inpT > 0) return;
   const i = readInput(human);
   human.ang = i.ang;
-  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, pt: (R3 && fps) ? Math.round(pitch * 50) / 50 : 0, ad: human.aimOn ? 1 : 0, ls: lsIdx(), f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, sk: SET.skin | 0, cs: myCar(), wk: myWep(), c: cmdQ.splice(0, 6) };
+  const p = { u: myId(), mx: Math.round(i.mx * 10) / 10, my: Math.round(i.my * 10) / 10, a: Math.round(i.ang * 50) / 50, pt: (R3 && fps) ? Math.round(pitch * 50) / 50 : 0, ad: human.aimOn ? 1 : 0, ls: lsIdx(), as: armIdx(), f: i.fire ? 1 : 0, w: human.wep, ws: net.ws, sk: SET.skin | 0, cs: myCar(), wk: myWep(), c: cmdQ.splice(0, 6) };
   const key = [p.mx, p.my, p.a, p.pt, p.f, p.w, p.ws].join(), now = performance.now();
   if (p.c.length || key !== net.lastKey || now - net.lastSendT > 300) {
     net.lastKey = key; net.lastSendT = now; net.inpT = .11;
@@ -2152,6 +2158,7 @@ function onInp(p) {
   const n = v => (Number.isFinite(v) ? v : 0), c = v => Math.max(-1, Math.min(1, n(v)));
   e.inp = { mx: c(p.mx), my: c(p.my), a: n(p.a), pt: Math.max(-.8, Math.min(.8, n(p.pt))), f: p.f ? 1 : 0, w: String(p.w), ws: n(p.ws), ad: p.ad ? 1 : 0 };
   if (Number.isInteger(p.ls) && p.ls >= 0 && p.ls < LS_SKINS.length) e.lsk = p.ls;
+  if (Number.isInteger(p.as) && p.as >= 0 && p.as < ARM_SKINS.length) e.ask = p.as;
   if (Number.isInteger(p.sk) && p.sk >= 0 && p.sk < 8) e.skin = p.sk;
   if (Number.isInteger(p.cs) && p.cs >= 0 && p.cs < CAR_SKINS.length) e.carSkin = p.cs;
   if (Number.isInteger(p.wk) && p.wk >= 0 && p.wk < WEP_SKINS.length) e.wskin = p.wk;
