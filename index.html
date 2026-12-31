@@ -238,7 +238,7 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
     <button class="go" id="goBtn">▶ GIOCA (offline)</button>
     <div class="mgrid"><button class="pbtn" id="bCust">🎨 Personalizza (auto, armi)</button><button class="pbtn" id="bSettings">⚙️ Impostazioni</button></div>
     <div id="gfxState" class="sub" style="text-align:center;margin-top:6px"></div>
-    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 14 · skin armatura, armi più lucide</div>
+    <div class="sub" style="text-align:center;opacity:.6;margin-top:2px">versione 15 · ombre e materiali PBR</div>
     <div class="online" id="online">
       <div id="onOff" class="sub">🌐 Online non disponibile</div>
       <div id="onAuth" style="display:none">
@@ -288,9 +288,9 @@ h1.logo{background:linear-gradient(90deg,#7dff7d,#ffd84d,#7dd3ff,#7dff7d);backgr
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="vendor/three.min.js?v=14"></script>
-<script src="render3d.js?v=14"></script>
-<script src="audio.js?v=14"></script>
+<script src="vendor/three.min.js?v=15"></script>
+<script src="render3d.js?v=15"></script>
+<script src="audio.js?v=15"></script>
 <script>
 /* Minecraften 2026 · licenza CC0 1.0 (dedica al pubblico dominio). */
 (() => {
@@ -1320,7 +1320,7 @@ function bar(x, y, w, p, col) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x
 function draw3D() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
   aimV += ((human && human.aimOn ? 1 : 0) - aimV) * Math.min(1, lastDt * 12); if ($('#xhair').className !== 'xh-' + XH + (aimV > .5 ? ' ads' : '')) applyXhair();
-  R3.render({ aim: aimV, ARM_COLS: ARM_SKINS.map(x => x[3]), LASERS: LS_SKINS.map(x => x[3]), cars, CAR_SKINS: CAR_SKINS.map(x => x[0]), WEP_SKINS: WEP_SKINS.map(x => x[0]), theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
+  R3.render({ shadows: SET.quality === 'alta', aim: aimV, ARM_COLS: ARM_SKINS.map(x => x[3]), LASERS: LS_SKINS.map(x => x[3]), cars, CAR_SKINS: CAR_SKINS.map(x => x[0]), WEP_SKINS: WEP_SKINS.map(x => x[0]), theme: curTheme(), fov: SET.fov, fps, pitch, human, held, jy, time, cam, ents, mobs, pk, bul, parts, rings, blocks, tnts, bridges, shops, spawners, mobsp, lucky, teams, volc, NODES, TEAMS, WEP, PKCOL, C, CELL }, lastDt);
   const lbl = (s, x, y, size, c) => { ctx.font = 'bold ' + size + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s, x, y); ctx.fillStyle = c || '#fff'; ctx.fillText(s, x, y); };
   const hb = (x, y, w, p, c) => { ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = c; ctx.fillRect(x - w / 2, y, Math.max(0, w * p), 5); };
   const fs = fps ? 13 : Math.max(10, Math.min(15, 8 + R3.scaleAt(human.x, human.y) * 10));

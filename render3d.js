@@ -147,13 +147,17 @@
     for (const grp of [o.helmet, o.chest]) { while (grp.children.length) grp.remove(grp.children[0]); }
     if (tier < 1) return;
     const tc = TIERC[tier], plateCol = (S.ARM_COLS && S.ARM_COLS[skin]) || 0, classic = !plateCol;
-    const plate = lam('arp' + tier + '_' + skin, classic ? { color: tc, emissive: tier === 3 ? 0x0a5a58 : 0 } : { color: plateCol });
-    const trim = lam('art' + tier, { color: tc, emissive: tier === 3 ? 0x108a86 : tier === 2 ? 0x4a3a00 : 0x222222 });
-    const dark = lam('ard' + tier + '_' + skin, { color: classic ? new THREE.Color(tc).multiplyScalar(.55).getHex() : new THREE.Color(plateCol).multiplyScalar(.6).getHex() });
+    // valori fisici per minerale: ferro = acciaio spazzolato, oro = metallo lucido, diamante = cristallo liscio quasi dielettrico
+    const MAT = [0, { m: .9, r: .36, n: 'brushed' }, { m: 1, r: .18, n: 'brushed' }, { m: .25, r: .05, n: null }][tier];
+    const plate = classic ? pbr('arp' + tier + '_0', { color: tc, metalness: MAT.m, roughness: MAT.r, nmap: MAT.n, emissive: tier === 3 ? 0x0a5a58 : 0 })
+      : pbr('arp' + tier + '_' + skin, { color: plateCol, metalness: .55, roughness: .42, nmap: 'brushed' }); // lamiera verniciata
+    const trim = pbr('art' + tier, { color: tc, metalness: MAT.m, roughness: Math.max(.04, MAT.r - .06), nmap: MAT.n, emissive: tier === 3 ? 0x108a86 : tier === 2 ? 0x4a3a00 : 0x1a1a1a, emissiveIntensity: tier === 3 ? .7 : .35 });
+    const dark = pbr('ard' + tier + '_' + skin, { color: classic ? new THREE.Color(tc).multiplyScalar(.5).getHex() : new THREE.Color(plateCol).multiplyScalar(.55).getHex(), metalness: .7, roughness: .5, nmap: 'brushed' });
     o.helmet.add(box(17, 6, 17, plate, 1, 49, 0), box(17.6, 1.6, 17.6, trim, 1, 47.6, 0), box(2, 5, 8, trim, 9.6, 49.5, 0), box(2.2, 3, 3, dark, 10.2, 49.5, 5.4), box(2.2, 3, 3, dark, 10.2, 49.5, -5.4));
     o.chest.add(box(11.5, 12, 21.5, plate, 0, 28, 0), box(11.9, 1.8, 22, trim, 0, 33, 0), box(11.9, 1.8, 22, trim, 0, 23.2, 0), box(12.4, 4, 4, trim, 0, 28.5, 0), box(5, 2, 24, dark, 0, 34.4, 0));
     for (let i = 0; i < tier; i++) o.chest.add(box(1.4, 1.8, 1.8, trim, 6.3, 25.3, (i - (tier - 1) / 2) * 3.4)); // borchie = livello del minerale
     o.chest.add(box(1.2, 3.4, 3.4, trim, 6.4, 29.8, 0)); // gemma del minerale sul petto
+    for (const grp of [o.helmet, o.chest]) grp.traverse(m => { if (m.isMesh) m.castShadow = true; });
   }
   const WSK = { oro: [0xffd24d, 0x6a4a00], ghiaccio: [0x9fe6ff, 0x1a5a7a], lava: [0xff5a1a, 0x7a1a00], neon: [0x00f0ff, 0x006a70], galassia: [0x7a4cff, 0x2a0a7a] };
   const WFIN = { oro: [1, .14], ghiaccio: [.15, .04], lava: [.2, .8], neon: [.5, .25], galassia: [.9, .2] }; // metallicità, ruvidità per skin
@@ -280,6 +284,7 @@
     catch (e) { return null; }
     if (!renderer.getContext()) return null;
     renderer.setClearColor(0x0a1630, 1);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     try { makeEnv(renderer); } catch (e) { envTex = null; }
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 1, 1, 9000);
@@ -294,7 +299,9 @@
     const skyT = new THREE.CanvasTexture(sky); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
 
     scene.add(new THREE.HemisphereLight(0xeaf3ff, 0x8a7a68, 1.9));
-    const sun = new THREE.DirectionalLight(0xfff2d8, 2.1); sun.position.set(-420, 800, 360); scene.add(sun);
+    const sun = new THREE.DirectionalLight(0xfff2d8, 2.1); sun.position.set(-420, 800, 360); scene.add(sun, sun.target);
+    { const sc = sun.shadow.camera; sc.left = sc.bottom = -300; sc.right = sc.top = 300; sc.near = 200; sc.far = 1600; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0008; sun.shadow.normalBias = 1.2; sun.shadow.radius = 3; }
+    const SUNOFF = new THREE.Vector3(-420, 800, 360);
     const lavaLight = new THREE.PointLight(0xff6a1a, 0, 700, 1.5); lavaLight.position.set(1200, 70, 1200); scene.add(lavaLight);
 
     // stelle e nuvole sotto le isole
@@ -373,6 +380,7 @@
       built.static = true; built.sig = (S.theme || 'lava') + S.NODES.map(n => n.r).join();
       const th = THEMES[S.theme] || THEMES.lava, _add = world.add.bind(world); world.add = function (o) { staticObjs.push(o); return _add(o); };
       try { buildStatic2(S, th); } finally { world.add = _add; }
+      for (const o of staticObjs) o.traverse(m => { if (m.isMesh && !m.material.transparent) m.receiveShadow = true; });
     }
     function buildStatic2(S, th) {
       const N = S.NODES, C = S.C;
@@ -525,6 +533,7 @@
         camera.lookAt(S.cam.x + sx, 10 + zc, S.cam.y + sz);
       }
       camera.updateMatrixWorld();
+      { const on = !!S.shadows; if (sun.castShadow !== on) sun.castShadow = on; if (on && me) { sun.target.position.set(me.x, (me.z || 0), me.y); sun.position.copy(sun.target.position).add(SUNOFF); sun.target.updateMatrixWorld(); } }
       updateLasers(S, first, me, t);
 
       // vulcano e lava
@@ -647,7 +656,7 @@
         used.add(e.id);
         let o = dyn.ents.get(e.id);
         if (o && o.skin !== ((e.skin | 0) % SKINS.length)) { world.remove(o.g); dyn.ents.delete(e.id); o = null; }
-        if (!o) { o = makePlayer(S.TEAMS[e.team].col, (e.skin | 0) % SKINS.length); world.add(o.g); dyn.ents.set(e.id, o); }
+        if (!o) { o = makePlayer(S.TEAMS[e.team].col, (e.skin | 0) % SKINS.length); o.g.traverse(m => { if (m.isMesh && m.material.type !== 'MeshBasicMaterial') m.castShadow = true; }); world.add(o.g); dyn.ents.set(e.id, o); }
         const mv = o.lx == null ? 0 : Math.hypot(e.x - o.lx, e.y - o.ly); o.lx = e.x; o.ly = e.y;
         if (mv > .3) o.ph += Math.min(mv, 8) * .22;
         const sw = mv > .3 ? Math.sin(o.ph) * .8 : 0;
